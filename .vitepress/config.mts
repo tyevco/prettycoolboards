@@ -47,6 +47,7 @@ export default withMermaid(defineConfig({
     nav: [
       { text: 'Caliper', link: '/caliper/' },
       { text: 'Keyboard', link: '/keyboard/' },
+      { text: 'KVM', link: '/kvm/' },
       { text: 'Toolchain', link: '/tools/' },
       { text: 'GitHub', link: REPO },
     ],
@@ -99,6 +100,16 @@ export default withMermaid(defineConfig({
             { text: 'Concept renders', link: '/keyboard/hardware/concept/' },
             // a static page from public/: an absolute URL so the router doesn't treat it as a doc page
             { text: '3D gallery', link: 'https://tyevco.github.io/prettycoolboards/keyboard/gallery/' },
+          ],
+        },
+      ],
+      '/kvm/': [
+        {
+          text: 'PrettyCool KVM (concept)',
+          items: [
+            { text: 'Overview', link: '/kvm/' },
+            { text: 'Concept and architecture', link: '/kvm/docs/concept' },
+            { text: 'Research', link: '/kvm/docs/research' },
           ],
         },
       ],
