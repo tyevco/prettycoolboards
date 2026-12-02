@@ -160,36 +160,68 @@ def serpentine(pts, extra, amp_max, pitch, corner, margin=1.0):
     return pts[:k + 1] + body + pts[k + 1:]
 
 
-def _deskew(line, other_side, skew, h_max, flat):
-    """Bumps on `line` (away from its partner, which is on `other_side`) adding `skew` mm: 45-degree trapezoids
-    on its longest segment."""
+def _deskew(line, other_side, skew, h_max, flat, end_margin=0.0):
+    """Bumps on `line` (away from its partner, which is on `other_side`) adding `skew` mm: 45-degree trapezoids of
+    height `h_max`, as many as fit on the longest segment, then the next longest, and so on; the last bump is
+    lowered to land the skew exactly. No bump comes within `end_margin` (along the line) of either end, where the
+    line meets pads. Returns (line, skew left over that did not fit)."""
     if skew <= 1e-6:
-        return line
-    k, seg = _longest(line)
-    a, b = line[k], line[k + 1]
-    d = _unit(_sub(b, a))
-    n = _mul(_left(d), -other_side)
+        return line, 0.0
     per_h = 2 * math.sqrt(2) - 2                       # length added per mm of bump height
-    count = max(1, math.ceil(skew / (per_h * h_max)))
-    h = skew / (per_h * count)
-    w = 2 * h + flat
-    if count * w * 2 > seg:
-        raise ValueError(f"deskew: {skew:.3f} mm does not fit on a {seg:.2f} mm segment")
-    start = (seg - (2 * count - 1) * w) / 2
-    body = []
-    for i in range(count):
-        u0 = start + 2 * i * w
-        for u, v in ((0, 0), (h, h), (h + flat, h), (w, 0)):
-            body.append(_add(_add(a, _mul(d, u0 + u)), _mul(n, v)))
-    return line[:k + 1] + body + line[k + 1:]
+    w = 2 * h_max + flat
+    total = length(line)
+    at = [0.0]
+    for k in range(len(line) - 1):
+        at.append(at[-1] + _norm(_sub(line[k + 1], line[k])))
+
+    def usable(k):
+        seg = at[k + 1] - at[k]
+        lo = max(0.0, end_margin - at[k])
+        hi = min(seg, total - end_margin - at[k])
+        return lo, hi
+    segs = sorted(range(len(line) - 1), key=lambda k: -(usable(k)[1] - usable(k)[0]))
+    plan = {}                                          # segment index -> bump heights
+    left = skew
+    for k in segs:
+        if left <= 1e-6:
+            break
+        lo, hi = usable(k)
+        seg = hi - lo
+        fit = int((seg + w) // (2 * w)) if seg >= 2 * w else 0
+        hs = []
+        while fit and left > 1e-6:
+            h = min(h_max, left / per_h)
+            hs.append(h)
+            left -= per_h * h
+            fit -= 1
+        if hs:
+            plan[k] = hs
+    out = [line[0]]
+    for k in range(len(line) - 1):
+        a, b = line[k], line[k + 1]
+        if k in plan:
+            seg = _norm(_sub(b, a))
+            d = _unit(_sub(b, a))
+            n = _mul(_left(d), -other_side)
+            hs = plan[k]
+            span = (2 * len(hs) - 1) * w
+            lo, hi = usable(k)
+            start = lo + (hi - lo - span) / 2
+            for i, h in enumerate(hs):
+                u0 = start + 2 * i * w + (h_max - h)        # a lower bump keeps its 45-degree flanks, centred
+                for u, v in ((0, 0), (h, h), (h + flat, h), (2 * h + flat, 0)):
+                    out.append(_add(_add(a, _mul(d, u0 + u)), _mul(n, v)))
+        out.append(b)
+    return out, max(left, 0.0)
 
 
 # --------------------------------------------------------------------------- planning (no KiCad needed)
 def plan_pair(segments, width, gap, via=0.45, via_gap=0.3, taper=0.5, skew_tol=0.02, deskew_h=None,
-              deskew_flat=0.3, extra=0.0):
+              deskew_flat=0.3, extra=0.0, allow_left=False, end_margin=0.0):
     """The pair's geometry from `segments` [(layer, [(x, y), ...]), ...]: returns a dict with 'p' and 'n', each a
     list of (layer, points), 'vias' [(p_xy, n_xy, centre, normal)], and the lengths and skew (P minus N, `extra`
-    included)."""
+    included). The deskew bumps go on the shorter line's longest segments, over as many layer pieces as needed; with
+    `allow_left` a skew that does not fit is left in 'skew' instead of raising."""
     if not segments:
         raise ValueError("no segments")
     for (_, a), (_, b) in zip(segments, segments[1:]):
@@ -226,9 +258,16 @@ def plan_pair(segments, width, gap, via=0.45, via_gap=0.3, taper=0.5, skew_tol=0
     skew = lp + extra - ln
     if abs(skew) > skew_tol:
         short, side = (n_out, -1) if skew > 0 else (p_out, +1)
-        k = max(range(len(short)), key=lambda i: _longest(short[i][1])[1])
-        h = deskew_h if deskew_h is not None else per_layer(gap, short[k][0]) * 2
-        short[k] = (short[k][0], _deskew(short[k][1], -side, abs(skew), h, deskew_flat))
+        left = abs(skew)
+        for k in sorted(range(len(short)), key=lambda i: -_longest(short[i][1])[1]):
+            if left <= skew_tol:
+                break
+            h = deskew_h if deskew_h is not None else per_layer(gap, short[k][0]) * 2
+            line, left = _deskew(short[k][1], -side, left, h, deskew_flat,
+                                 end_margin if k in (0, len(short) - 1) else 0.0)
+            short[k] = (short[k][0], line)
+        if left > max(skew_tol, 1e-3) and not allow_left:
+            raise ValueError(f"deskew: {abs(skew):.3f} mm does not fit on the pair ({left:.3f} mm left over)")
         lp = sum(length(x) for _, x in p_out)
         ln = sum(length(x) for _, x in n_out)
     return {"p": p_out, "n": n_out, "vias": vias, "len_p": lp, "len_n": ln, "skew": lp + extra - ln,
@@ -294,6 +333,13 @@ def route_pair(b, p_net, n_net, segments, width, gap, via=0.45, drill=0.25, via_
     """Draw the pair on board `b` (see the module docstring). Returns plan_pair()'s dict plus 'fence' (via
     centres) and 'items' (the created tracks and vias)."""
     plan = plan_pair(segments, width, gap, via, via_gap, taper, skew_tol, deskew_h=deskew_h, extra=extra)
+    return draw_plan(b, p_net, n_net, plan, segments, width, gap, via, drill, via_gap, taper, gnd, return_clear,
+                     fence_pitch, fence_clear, locked)
+
+
+def draw_plan(b, p_net, n_net, plan, segments, width, gap, via=0.45, drill=0.25, via_gap=0.3, taper=0.5,
+              gnd=None, return_clear=0.2, fence_pitch=None, fence_clear=0.25, locked=True):
+    """Draw a plan_pair() result (tracks, vias, return vias, optional fence) and return it with 'items'."""
     pn, nn = _net(b, p_net), _net(b, n_net)
     items = []
     for net, lines in ((pn, plan["p"]), (nn, plan["n"])):

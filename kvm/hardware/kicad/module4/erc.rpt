@@ -1,4 +1,4 @@
-ERC report (2026-12-02T10:16:30, Encoding UTF8)
+ERC report (2026-12-02T12:32:01, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
@@ -36,7 +36,7 @@ Report includes: Errors, Warnings, Exclusions
     @(222.25 mm, 190.50 mm): Symbol J52 Pin 4 [GND, Power output, Line]
 [pin_to_pin]: Pins of type Power output and Power output are connected
     ; error
-    @(68.58 mm, 354.33 mm): Symbol J53 Pin 4 [GND, Power output, Line]
+    @(68.58 mm, 356.87 mm): Symbol J53 Pin 4 [GND, Power output, Line]
     @(238.76 mm, 306.07 mm): Symbol J54 Pin 4 [GND, Power output, Line]
 [pin_to_pin]: Pins of type Power output and Power output are connected
     ; error

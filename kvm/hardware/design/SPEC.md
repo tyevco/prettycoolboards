@@ -117,7 +117,10 @@ Every high-speed pair sits between grounds, and each side ends in a block of gro
 ### 5.1 Video (per head)
 
 * **Host input:** HDMI type A (Molex 208658-1001), ESD on every TMDS line and on DDC / HPD / +5V (3 × TPD4E05U06).
-  DC coupled: the TS3DV642 passes 0-5.5 V and the TMDS181 terminates its inputs to its 3.3 V VCC, a standard sink.
+  On the high-speed lines the TPD4E05U06 is a flow-through part: its NC pins 6 / 7 / 9 / 10 ("used for optional
+  straight-through routing", datasheet) carry the same nets as 5 / 4 / 2 / 1, so a pair runs across the package
+  without a stub. On the slow lines (DDC, HPD, +5V) they stay open. The same applies to every TPD4E05U06 on a
+  SuperSpeed pair. DC coupled: the TS3DV642 passes 0-5.5 V and the TMDS181 terminates its inputs to its 3.3 V VCC, a standard sink.
 * **Select tree:** TS3DV642 2:1 switches (SEL1 tied high, so SEL2 selects all channels: L = port A, H = port B; EN
   tied high). D0-D2 = TMDS data, D3 = clock, and the switch's DDC channel follows. HPD and CEC channels are not used.
 * **Retimer:** TMDS181, I2C mode on the module's local bus, head 1 at 0x5E, head 2 at 0x5D. VSadj 7.06k. HPD_SNK =

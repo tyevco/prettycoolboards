@@ -103,9 +103,12 @@ ESD4_FIELDS = {"MPN": "TPD4E05U06DQAR", "Manufacturer": "Texas Instruments", "LC
 ESD4_FP = "Package_SON:USON-10_2.5x1.0mm_P0.5mm"
 
 
-def esd4(d, ref, a, b, c, e, extra=None, **kw):
-    """TPD4E05U06 (DQA, flow-through): four channels, D1+/D1-/D2+/D2- (the pairs pass under the part)."""
+def esd4(d, ref, a, b, c, e, extra=None, through=True, **kw):
+    """TPD4E05U06 (DQA): four channels, D1+/D1-/D2+/D2-. On high-speed pairs (`through`) the pairs run straight
+    through the package: TI's pin table gives the NC pins (not connected inside) for "optional straight-through
+    routing", so each sits on the net of the channel opposite it (10 = 1, 9 = 2, 7 = 4, 6 = 5) and the board's traces
+    cross pad to pad. On slow lines (DDC, HPD, +5V) the NC pins stay open."""
+    nc = {"10": a, "9": b, "7": c, "6": e} if through else {"10": None, "9": None, "7": None, "6": None}
     return d.add(ref, "Power_Protection:TPD4E05U06DQA", "TPD4E05U06", ESD4_FP,
-                 pins={"1": a, "2": b, "4": c, "5": e, "3": "GND", "8": "GND",
-                       "6": None, "7": None, "9": None, "10": None},
+                 pins={"1": a, "2": b, "4": c, "5": e, "3": "GND", "8": "GND", **nc},
                  fields=_f(ESD4_FIELDS, extra), **kw)

@@ -138,7 +138,7 @@ def escape(b, p_pad, n_pad, layer, width, gap, heading=None, out=None, name="", 
 class PairRouter:
     def __init__(self, b, layers=("F.Cu", "In3.Cu"), grid=0.1, clearance=0.2, via=0.45, drill=0.25, via_gap=0.3,
                  return_clear=0.2, gnd="GND", via_cost=12.0, turn_cost=1.0, min_run=0.5, margin=8.0,
-                 hole_clearance=0.25, edge_clearance=0.5, max_expand=4_000_000, allow_twist=True, log=print):
+                 hole_clearance=0.25, edge_clearance=0.5, max_expand=4_000_000, allow_twist=True, bump=0.3, bump_margin=3.0, greed=1.0, log=print):
         self.b = b
         self.layers = list(layers)
         self.g = grid
@@ -153,7 +153,10 @@ class PairRouter:
         self.hole_clr = hole_clearance
         self.edge_clr = edge_clearance
         self.max_expand = max_expand
+        self.bump_margin = bump_margin    # no deskew bump this close to a route's ends (the pads' fan-out)
+        self.greed = greed        # heuristic weight: > 1 searches far fewer cells for a path at most that much longer
         self.allow_twist = allow_twist
+        self.bump = bump          # deskew bump height: kept free beside every pair, so bumps never touch
         self.log = log
         self.cu = [b.GetLayerID(n) for n in self.copper_names()]
         bb = b.GetBoardEdgesBoundingBox()
@@ -175,12 +178,14 @@ class PairRouter:
     # ------------------------------------------------------------------ obstacles
     def _occupancy(self, grid, skip_nets):
         """Raw copper per copper layer (dict layer id -> bool mask), every net but `skip_nets`, slightly grown so
-        thin items are not missed between cell centres; plus a hole mask (all layers)."""
+        thin items are not missed between cell centres; plus a hole mask (all layers). Rule areas that forbid tracks
+        are copper; those that forbid only vias go to self._novia (no via there, tracks may pass)."""
         x0, y0 = grid.x0, grid.y0
         x1, y1 = x0 + grid.nx * grid.g, y0 + grid.ny * grid.g
         grow = grid.g * 0.75
         occ = {lid: np.zeros((grid.ny, grid.nx), bool) for lid in self.cu}
         holes = np.zeros((grid.ny, grid.nx), bool)
+        self._novia = np.zeros((grid.ny, grid.nx), bool)
 
         def near(item, pad=2.0):
             bb = item.GetBoundingBox()
@@ -198,8 +203,8 @@ class PairRouter:
                     grid.mark_circle(holes, c[0], c[1], TO(pad.GetDrillSizeX()) / 2 + grow)
                 if pad.GetNetname() in skip_nets:
                     continue
-                for lid in self.cu:
-                    if pad.IsOnLayer(lid) and pad.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH:
+                for lid in self.cu:       # FlashLayer: a through-hole pad with its unused inner pads removed
+                    if pad.IsOnLayer(lid) and pad.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH and pad.FlashLayer(lid):
                         grid.mark_polys(occ[lid], _item_polys(pad, lid), grow)
         for t in self.b.GetTracks():
             if t.GetNetname() in skip_nets or not near(t):
@@ -214,9 +219,14 @@ class PairRouter:
         for z in self.b.Zones():
             if not z.GetIsRuleArea() or not near(z):
                 continue
+            poly = _poly_arrays(pcbnew.SHAPE_POLY_SET(z.Outline()))
+            if not z.GetDoNotAllowTracks():
+                if z.GetDoNotAllowVias():
+                    grid.mark_polys(self._novia, poly, 0.0)
+                continue
             for lid in self.cu:
-                if z.IsOnLayer(lid) and (z.GetDoNotAllowTracks() or z.GetDoNotAllowVias()):
-                    grid.mark_polys(occ[lid], _poly_arrays(pcbnew.SHAPE_POLY_SET(z.Outline())), 0.0)
+                if z.IsOnLayer(lid):
+                    grid.mark_polys(occ[lid], poly, 0.0)
         for d in self.b.GetDrawings():          # free graphic copper (logos, test patterns)
             if d.GetLayer() in occ and near(d):
                 grid.mark_polys(occ[d.GetLayer()], _item_polys(d, d.GetLayer()), grow)
@@ -229,10 +239,12 @@ class PairRouter:
         return ndimage.distance_transform_edt(inside) * grid.g
 
     # ------------------------------------------------------------------ search
-    def route(self, p_net, n_net, a, z, width, gap, name=None, locked=True):
+    def route(self, p_net, n_net, a, z, width, gap, name=None, locked=True, extra=0.0, allow_left=False):
         """Route pair P/N from head `a` to head `z` (either order) and draw it. If the heads disagree on polarity
         (P left of both headings, or right of both), the path takes one twist: a layer change on which P and N
-        cross (`twist_block()`). Returns a dict with the lengths, the skew and 'parts' (the centreline pieces)."""
+        cross (`twist_block()`). `extra` is P minus N carried in from the rest of a chain (deskewed here too); with
+        `allow_left` a skew that does not fit is returned in 'skew' (to carry on) instead of raising. Returns a dict
+        with the lengths, the skew and 'parts' (the centreline pieces)."""
         name = name or p_net
         need = 1 if a.p_left == z.p_left else 0
         if need and not self.allow_twist:
@@ -251,13 +263,14 @@ class PairRouter:
         y0 = a.pt[1] - math.ceil((a.pt[1] - y0) / g) * g
         grid = Grid(x0, y0, x1, y1, g)
         pn, nn = self._full(p_net), self._full(n_net)
+        self.b.BuildConnectivity()          # FlashLayer() needs it
         occ, holes = self._occupancy(grid, {pn, nn})
         edge = self._edge_dist(grid)
         hd = ndimage.distance_transform_edt(~holes) * g
         free = []
         for lay in self.layers:
             lid = self.b.GetLayerID(lay)
-            hw = pairroute.per_layer(width, lay) + pairroute.per_layer(gap, lay) / 2
+            hw = pairroute.per_layer(width, lay) + pairroute.per_layer(gap, lay) / 2 + self.bump
             dist = ndimage.distance_transform_edt(~occ[lid]) * g
             free.append((dist >= hw + self.clr + 0.5 * g) & (hd >= hw + self.hole_clr + 0.5 * g) &
                         (edge >= hw + self.edge_clr))
@@ -265,6 +278,7 @@ class PairRouter:
         vfree = (edge >= env) & (hd >= env)
         for lid in self.cu:
             vfree &= ndimage.distance_transform_edt(~occ[lid]) * g >= env
+        vfree &= ~self._novia
         ka, kz = self.layers.index(a.layer), self.layers.index(z.layer)
         sa, sz = grid.idx(*a.pt), grid.idx(*z.pt)
         da, dz = a.heading, (z.heading + 4) % 8
@@ -275,43 +289,59 @@ class PairRouter:
                 xx, yy = ix + dx * s, iy + dy * s
                 if 0 <= xx < grid.nx and 0 <= yy < grid.ny:
                     free[k][yy, xx] = True
+        self._why = "no way through"
         path = self._astar(grid, free, vfree, (ka, sa[1], sa[0], da), (kz, sz[1], sz[0], dz, need))
         if path is None:
-            raise RouteError(f"{name}: no path from {a.name or a.pt} to {z.name or z.pt}")
+            raise RouteError(f"{name}: no path from {a.name or a.pt} to {z.name or z.pt} ({self._why})")
         parts, twists = self._polyline(grid, path, a, z)
-        return self._draw(pn, nn, parts, twists, a, z, width, gap, name, locked)
+        return self._draw(pn, nn, parts, twists, a, z, width, gap, name, locked, extra, allow_left)
 
-    def _draw(self, pn, nn, parts, twists, a, z, width, gap, name, locked):
-        """Draw the centreline pieces (P/N roles swapped after each twist) and the twist blocks between them;
-        only the last piece deskews, for the whole pair."""
-        p_left = a.p_left
-        e = a.extra + z.extra            # P minus N so far, outside the last piece
-        len_p = len_n = 0.0
+    def _draw(self, pn, nn, parts, twists, a, z, width, gap, name, locked, extra=0.0, allow_left=False):
+        """Draw the centreline pieces (P/N roles swapped after each twist) and the twist blocks between them. The
+        whole pair's skew (heads, pieces, twists) is planned first and deskewed on the pieces with the longest
+        straight runs, as many as it takes."""
+        sides = [a.p_left if i % 2 == 0 else not a.p_left for i in range(len(parts))]
+        # P minus N of each piece as planned without deskew, and of each twist
+        def pn_of(plan, p_left):
+            return (plan["len_p"] - plan["len_n"]) if p_left else (plan["len_n"] - plan["len_p"])
+
+        def plan_of(segs, extra=0.0, tol=1e9):
+            return pairroute.plan_pair(segs, width, gap, self.via, self.via_gap, 0.5, tol, extra=extra, deskew_h=self.bump, end_margin=self.bump_margin,
+                                       allow_left=True)
+        plans = [plan_of(s) for s in parts]
+        tw = [self._twist_geom(t, width, gap) for t in twists]
+        tw_pn = [(g_["len_left"] - g_["len_right"]) if sides[i] else (g_["len_right"] - g_["len_left"])
+                 for i, g_ in enumerate(tw)]
+        contrib = [pn_of(p, s) for p, s in zip(plans, sides)]
+        fixed = a.extra + z.extra + extra + sum(tw_pn)
+        order = sorted(range(len(parts)), key=lambda i: -max(pairroute._longest(pts)[1] for _, pts in parts[i]))
+        for i in order:
+            rest = fixed + sum(c for k, c in enumerate(contrib) if k != i)
+            if abs(rest + contrib[i]) <= 0.02:
+                break
+            plans[i] = plan_of(parts[i], extra=rest if sides[i] else -rest, tol=0.02)
+            contrib[i] = pn_of(plans[i], sides[i])
+        skew = fixed + sum(contrib)
+        if abs(skew) > 0.05 and not allow_left:
+            raise RouteError(f"{name}: {skew:+.3f} mm of skew does not fit on the pair's straight runs")
         items = []
+        len_p = len_n = 0.0
         for i, segs in enumerate(parts):
-            last = i == len(parts) - 1
-            left, right = (pn, nn) if p_left else (nn, pn)
-            plan = pairroute.route_pair(self.b, left, right, segs, width, gap, via=self.via, drill=self.drill,
-                                        via_gap=self.via_gap, taper=0.5, gnd=self.gnd,
-                                        return_clear=self.return_clear, locked=locked,
-                                        extra=(e if p_left else -e) if last else 0.0,
-                                        skew_tol=0.02 if last else 1e9)
+            left, right = (pn, nn) if sides[i] else (nn, pn)
+            plan = pairroute.draw_plan(self.b, left, right, plans[i], segs, width, gap, self.via, self.drill,
+                                       self.via_gap, 0.5, self.gnd, self.return_clear, locked=locked)
             items += plan["items"]
-            lp, ln = (plan["len_p"], plan["len_n"]) if p_left else (plan["len_n"], plan["len_p"])
+            lp, ln = (plan["len_p"], plan["len_n"]) if sides[i] else (plan["len_n"], plan["len_p"])
             len_p += lp
             len_n += ln
-            if not last:
-                e += lp - ln
-                t = twists[i]
-                blk = self.twist_block(pn if p_left else nn, nn if p_left else pn, t, width, gap, locked)
+            if i < len(twists):
+                blk = self.twist_block(left, right, twists[i], width, gap, locked)
                 items += blk["items"]
-                bp, bn = (blk["len_left"], blk["len_right"]) if p_left else (blk["len_right"], blk["len_left"])
+                bp, bn = (blk["len_left"], blk["len_right"]) if sides[i] else (blk["len_right"], blk["len_left"])
                 len_p += bp
                 len_n += bn
-                e += bp - bn
-                p_left = not p_left
         out = {"name": name, "parts": parts, "twists": twists, "len_p": len_p, "len_n": len_n,
-               "skew": len_p + a.extra + z.extra - len_n, "items": items}
+               "skew": len_p + a.extra + z.extra + extra - len_n, "items": items}
         out["len"] = (len_p + len_n) / 2
         self.routed.append(out)
         return out
@@ -321,6 +351,25 @@ class PairRouter:
         `left_net` on the left, and leaves on t['l2'] at t['p1'] with it on the right. The right track drops first
         (via on its own side), then the left track crosses over on l1 to a via behind it; on l2 the first track
         crosses back the other way. Two GND return vias sit beside the crossing."""
+        g_ = self._twist_geom(t, width, gap)
+        l1, l2 = t["l1"], t["l2"]
+        left_l1, left_l2, right_l1, right_l2 = g_["left_l1"], g_["left_l2"], g_["right_l1"], g_["right_l2"]
+        b = self.b
+        ln_, rn_ = pairroute._net(b, left_net), pairroute._net(b, right_net)
+        items = []
+        for net, lay, pts in ((ln_, l1, left_l1), (ln_, l2, left_l2), (rn_, l1, right_l1), (rn_, l2, right_l2)):
+            w = pairroute.per_layer(width, lay)
+            for p, q in zip(pts, pts[1:]):
+                items.append(pairroute._track(b, net, lay, p, q, w, locked))
+        items.append(pairroute._via(b, ln_, g_["via_left"], self.via, self.drill, locked))
+        items.append(pairroute._via(b, rn_, g_["via_right"], self.via, self.drill, locked))
+        g = pairroute._net(b, self.gnd)
+        for q in g_["returns"]:
+            items.append(pairroute._via(b, g, q, self.via, self.drill, locked))
+        return {"items": items, "len_left": g_["len_left"], "len_right": g_["len_right"]}
+
+    def _twist_geom(self, t, width, gap):
+        """The twist block's tracks, vias and lengths (twist_block() draws them)."""
         u = unit(t["dir"])
         n = (u[1], -u[0])
         S = math.hypot(t["p1"][0] - t["p0"][0], t["p1"][1] - t["p0"][1])
@@ -337,20 +386,11 @@ class PairRouter:
         left_l2 = [P(s2, -dv), P(S, -d2)]
         right_l1 = [P(0, -d1), P(s1, -dv)]
         right_l2 = [P(s1, -dv), P(s1 + 2 * dv, dv), P(S, d2)]
-        b = self.b
-        ln_, rn_ = pairroute._net(b, left_net), pairroute._net(b, right_net)
-        items = []
-        for net, lay, pts in ((ln_, l1, left_l1), (ln_, l2, left_l2), (rn_, l1, right_l1), (rn_, l2, right_l2)):
-            w = pairroute.per_layer(width, lay)
-            for p, q in zip(pts, pts[1:]):
-                items.append(pairroute._track(b, net, lay, p, q, w, locked))
-        items.append(pairroute._via(b, ln_, P(s2, -dv), self.via, self.drill, locked))
-        items.append(pairroute._via(b, rn_, P(s1, -dv), self.via, self.drill, locked))
-        g = pairroute._net(b, self.gnd)
         r = dv + self.via + self.return_clear
-        for q in (r, -r):
-            items.append(pairroute._via(b, g, P((s1 + s2) / 2, q), self.via, self.drill, locked))
-        return {"items": items, "len_left": pairroute.length(left_l1) + pairroute.length(left_l2),
+        return {"left_l1": left_l1, "left_l2": left_l2, "right_l1": right_l1, "right_l2": right_l2,
+                "via_left": P(s2, -dv), "via_right": P(s1, -dv),
+                "returns": [P((s1 + s2) / 2, r), P((s1 + s2) / 2, -r)],
+                "len_left": pairroute.length(left_l1) + pairroute.length(left_l2),
                 "len_right": pairroute.length(right_l1) + pairroute.length(right_l2)}
 
     def _full(self, name):
@@ -374,7 +414,12 @@ class PairRouter:
         gk, gy, gx, gd, need = goal
         vc = self.via_cost
 
+        greed = self.greed
+
         def h(k, y, x, f):
+            return greed * _h(k, y, x, f)
+
+        def _h(k, y, x, f):
             dx, dy = abs(x - gx), abs(y - gy)
             d = max(dx, dy) + (SQ2 - 1) * min(dx, dy)
             if f == need:
@@ -400,6 +445,7 @@ class PairRouter:
             closed.add(ks)
             n += 1
             if n > self.max_expand:
+                self._why = f"search limit of {self.max_expand} cells reached"
                 return None
             k, y, x, d, r, fl = s
             if k == gk and y == gy and x == gx and d == gd and r == R - 1 and fl == need:

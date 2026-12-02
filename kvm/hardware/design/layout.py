@@ -547,8 +547,14 @@ def drc(path):
     return rpt, errors, warnings
 
 
-BOARDS = {"bridge": build_bridge, "bridge-hop": build_bridge}
-NOT_YET = ("base", "module2", "module4")
+def build_base(board, kicad_dir):
+    import pcb_base
+    return pcb_base.build(board, kicad_dir)
+
+
+BOARDS = {"bridge": build_bridge, "bridge-hop": build_bridge, "base": build_base}
+DEFAULT = ("bridge", "bridge-hop")              # the boards a plain run lays out (the base is in progress)
+NOT_YET = ("module2", "module4")
 
 
 def main(argv=None):
@@ -556,7 +562,7 @@ def main(argv=None):
     ap.add_argument("--board", action="append", help="board(s) to lay out (default: every board laid out so far)")
     ap.add_argument("--kicad-dir", default=KICAD_DIR, help="where build.py wrote the projects")
     args = ap.parse_args(argv)
-    boards = args.board or list(BOARDS)
+    boards = args.board or list(DEFAULT)
     bad = 0
     for board in boards:
         if board in NOT_YET:

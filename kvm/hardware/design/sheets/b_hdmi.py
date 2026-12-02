@@ -60,7 +60,8 @@ def build(d):
               fields={**HDMI_FIELDS, **x})
         esd4(d, f"D{h}11", f"{m}_D2_P", f"{m}_D2_N", f"{m}_D1_P", f"{m}_D1_N", extra=x, near=f"J{h}01.1")
         esd4(d, f"D{h}12", f"{m}_D0_P", f"{m}_D0_N", f"{m}_CK_P", f"{m}_CK_N", extra=x, near=f"J{h}01.7")
-        esd4(d, f"D{h}13", f"{m}_SCL", f"{m}_SDA", f"{m}_HPD5", f"{m}_5V", extra=x, near=f"J{h}01.15")
+        esd4(d, f"D{h}13", f"{m}_SCL", f"{m}_SDA", f"{m}_HPD5", f"{m}_5V", extra=x, near=f"J{h}01.15",
+             through=False)
         d.add(f"D{h}14", "Device:D_Schottky", "B5819W", "Diode_SMD:D_SOD-123", pins={"1": f"{m}_5V", "2": "+5V"},
               description="1 A 40 V Schottky, SOD-123 (cathode = pin 1 to the monitor's +5V)",
               fields={**SCHOTTKY, **x})

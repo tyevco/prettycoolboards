@@ -59,7 +59,7 @@ def host_port(d, h, p, x):
          near=f"J{h}0{p}.1")
     esd4(d, f"D{h}{p}2", f"{base}_D0_P", f"{base}_D0_N", f"{base}_CK_P", f"{base}_CK_N", extra=x,
          near=f"J{h}0{p}.7")
-    esd4(d, f"D{h}{p}3", f"{base}_SCL", f"{base}_SDA", f"{base}_HPD", f"{base}_5V", extra=x,
+    esd4(d, f"D{h}{p}3", f"{base}_SCL", f"{base}_SDA", f"{base}_HPD", f"{base}_5V", extra=x, through=False,
          near=f"J{h}0{p}.15")
     res(d, f"R{h}{p}1", "1k", f"HPD{p}", f"{base}_HPD", extra=x, near=f"J{h}0{p}.19")
     if h == 1:
