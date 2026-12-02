@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/mnt/c/source/tyevco/prettycoolboards/.claude/worktrees/kvm/kvm/hardware/kicad/bridge/prettycool-kvm-bridge.kicad_sch")
-		(date "2026-12-01T22:43:40")
+		(date "2026-12-02T10:17:37")
 		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
 		(sheet
 			(number "1")

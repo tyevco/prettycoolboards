@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/mnt/c/source/tyevco/prettycoolboards/.claude/worktrees/kvm/kvm/hardware/kicad/module4/prettycool-kvm-module4.kicad_sch")
-		(date "2026-12-01T22:43:03")
+		(date "2026-12-02T10:16:40")
 		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -17027,11 +17027,17 @@
 		(comp
 			(ref "J51")
 			(value "USB3_B")
-			(footprint "kvm:USB3_B_Receptacle_Horizontal")
+			(footprint "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 			(description "USB 3.0 type B receptacle, right angle")
 			(fields
 				(field
-					(name "Footprint") "kvm:USB3_B_Receptacle_Horizontal")
+					(name "MPN") "USB-306BWD-ARW")
+				(field
+					(name "Manufacturer") "XUNPU")
+				(field
+					(name "LCSC") "C2895032")
+				(field
+					(name "Footprint") "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 				(field
 					(name "Datasheet")
 				)
@@ -17042,6 +17048,18 @@
 				(lib "Connector")
 				(part "USB3_B")
 				(description "USB 3.0 B connector")
+			)
+			(property
+				(name "MPN")
+				(value "USB-306BWD-ARW")
+			)
+			(property
+				(name "Manufacturer")
+				(value "XUNPU")
+			)
+			(property
+				(name "LCSC")
+				(value "C2895032")
 			)
 			(property
 				(name "Sheetname")
@@ -17101,11 +17119,17 @@
 		(comp
 			(ref "J52")
 			(value "USB3_B")
-			(footprint "kvm:USB3_B_Receptacle_Horizontal")
+			(footprint "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 			(description "USB 3.0 type B receptacle, right angle")
 			(fields
 				(field
-					(name "Footprint") "kvm:USB3_B_Receptacle_Horizontal")
+					(name "MPN") "USB-306BWD-ARW")
+				(field
+					(name "Manufacturer") "XUNPU")
+				(field
+					(name "LCSC") "C2895032")
+				(field
+					(name "Footprint") "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 				(field
 					(name "Datasheet")
 				)
@@ -17116,6 +17140,18 @@
 				(lib "Connector")
 				(part "USB3_B")
 				(description "USB 3.0 B connector")
+			)
+			(property
+				(name "MPN")
+				(value "USB-306BWD-ARW")
+			)
+			(property
+				(name "Manufacturer")
+				(value "XUNPU")
+			)
+			(property
+				(name "LCSC")
+				(value "C2895032")
 			)
 			(property
 				(name "Sheetname")
@@ -17175,11 +17211,17 @@
 		(comp
 			(ref "J53")
 			(value "USB3_B")
-			(footprint "kvm:USB3_B_Receptacle_Horizontal")
+			(footprint "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 			(description "USB 3.0 type B receptacle, right angle")
 			(fields
 				(field
-					(name "Footprint") "kvm:USB3_B_Receptacle_Horizontal")
+					(name "MPN") "USB-306BWD-ARW")
+				(field
+					(name "Manufacturer") "XUNPU")
+				(field
+					(name "LCSC") "C2895032")
+				(field
+					(name "Footprint") "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 				(field
 					(name "Datasheet")
 				)
@@ -17190,6 +17232,18 @@
 				(lib "Connector")
 				(part "USB3_B")
 				(description "USB 3.0 B connector")
+			)
+			(property
+				(name "MPN")
+				(value "USB-306BWD-ARW")
+			)
+			(property
+				(name "Manufacturer")
+				(value "XUNPU")
+			)
+			(property
+				(name "LCSC")
+				(value "C2895032")
 			)
 			(property
 				(name "Sheetname")
@@ -17249,11 +17303,17 @@
 		(comp
 			(ref "J54")
 			(value "USB3_B")
-			(footprint "kvm:USB3_B_Receptacle_Horizontal")
+			(footprint "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 			(description "USB 3.0 type B receptacle, right angle")
 			(fields
 				(field
-					(name "Footprint") "kvm:USB3_B_Receptacle_Horizontal")
+					(name "MPN") "USB-306BWD-ARW")
+				(field
+					(name "Manufacturer") "XUNPU")
+				(field
+					(name "LCSC") "C2895032")
+				(field
+					(name "Footprint") "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal")
 				(field
 					(name "Datasheet")
 				)
@@ -17264,6 +17324,18 @@
 				(lib "Connector")
 				(part "USB3_B")
 				(description "USB 3.0 B connector")
+			)
+			(property
+				(name "MPN")
+				(value "USB-306BWD-ARW")
+			)
+			(property
+				(name "Manufacturer")
+				(value "XUNPU")
+			)
+			(property
+				(name "LCSC")
+				(value "C2895032")
 			)
 			(property
 				(name "Sheetname")
@@ -20346,15 +20418,17 @@
 		(comp
 			(ref "J70")
 			(value "LINK_UP")
-			(footprint "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+			(footprint "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 			(description "KVM link: vertical PCIe x8 card-edge slot (98 contacts), our own pinout")
 			(fields
 				(field
-					(name "MPN") "PCIE-098-02-F-D-TH")
+					(name "MPN") "2EG04927-D2DB-DF")
 				(field
-					(name "Manufacturer") "Samtec")
+					(name "Manufacturer") "Foxconn")
 				(field
-					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+					(name "LCSC") "C5141736")
+				(field
+					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 				(field
 					(name "Datasheet")
 				)
@@ -20368,11 +20442,15 @@
 			)
 			(property
 				(name "MPN")
-				(value "PCIE-098-02-F-D-TH")
+				(value "2EG04927-D2DB-DF")
 			)
 			(property
 				(name "Manufacturer")
-				(value "Samtec")
+				(value "Foxconn")
+			)
+			(property
+				(name "LCSC")
+				(value "C5141736")
 			)
 			(property
 				(name "Sheetname")
@@ -20696,15 +20774,17 @@
 		(comp
 			(ref "J71")
 			(value "LINK_DN")
-			(footprint "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+			(footprint "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 			(description "KVM link: vertical PCIe x8 card-edge slot (98 contacts), our own pinout")
 			(fields
 				(field
-					(name "MPN") "PCIE-098-02-F-D-TH")
+					(name "MPN") "2EG04927-D2DB-DF")
 				(field
-					(name "Manufacturer") "Samtec")
+					(name "Manufacturer") "Foxconn")
 				(field
-					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+					(name "LCSC") "C5141736")
+				(field
+					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 				(field
 					(name "Datasheet")
 				)
@@ -20718,11 +20798,15 @@
 			)
 			(property
 				(name "MPN")
-				(value "PCIE-098-02-F-D-TH")
+				(value "2EG04927-D2DB-DF")
 			)
 			(property
 				(name "Manufacturer")
-				(value "Samtec")
+				(value "Foxconn")
+			)
+			(property
+				(name "LCSC")
+				(value "C5141736")
 			)
 			(property
 				(name "Sheetname")
@@ -22371,7 +22455,7 @@
 				(field
 					(name "Value") "KVM_LINK_SLOT")
 				(field
-					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 				(field
 					(name "Datasheet")
 				)

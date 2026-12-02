@@ -2508,7 +2508,7 @@
 				(justify left top)
 			)
 		)
-		(property "Footprint" "kvm:PCIe_x8_Vertical_THT_P1.0mm"
+		(property "Footprint" "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)

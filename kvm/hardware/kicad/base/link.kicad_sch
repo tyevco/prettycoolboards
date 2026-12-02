@@ -42,7 +42,7 @@
 					(justify left top)
 				)
 			)
-			(property "Footprint" "kvm:PCIe_x8_Vertical_THT_P1.0mm"
+			(property "Footprint" "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927"
 				(at 0 0 0)
 				(hide yes)
 				(show_name no)
@@ -2245,7 +2245,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "kvm:PCIe_x8_Vertical_THT_P1.0mm"
+		(property "Footprint" "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927"
 			(at 45.72 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -2278,7 +2278,7 @@
 				)
 			)
 		)
-		(property "MPN" "PCIE-098-02-F-D-TH"
+		(property "MPN" "2EG04927-D2DB-DF"
 			(at 45.72 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -2289,7 +2289,18 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samtec"
+		(property "Manufacturer" "Foxconn"
+			(at 45.72 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C5141736"
 			(at 45.72 54.61 0)
 			(hide yes)
 			(show_name no)

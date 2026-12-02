@@ -103,18 +103,14 @@ BOARD_ERC_WAIVERS = {b: [] for b in PROJECTS}
 _EDID_EN = ("EDID_ENp is the PCA9306s' VREF2 supply node (200k from the host's +5V, datasheet Fig. 13), flagged as "
             "driven; the MCU's open-drain pin pulls it low to disable the DDC gate")
 _EDID_EN_PINS = {1: "42", 2: "43", 3: "44", 4: "47"}            # PB3, PB4, PB5, PB8 on U80
-# Phase 2 only: the link slot and USB-B footprints are generated with the boards (phase 3); remove this then.
-_FP_PENDING = ("footprint_link_issues", "*", "phase 2: kvm:PCIe_x8_Vertical_THT_P1.0mm and "
-               "kvm:USB3_B_Receptacle_Horizontal are generated with the board layout (phase 3)")
 for _b, _n in (("module2", 2), ("module4", 4)):
     BOARD_ERC_WAIVERS[_b] = ([("pin_to_pin", {(f"J5{p}", "4") for p in range(1, _n + 1)}, _USB3B_GND)]
                              + [("pin_to_pin", {(f"#FLG3{p}", "1"), ("U80", _EDID_EN_PINS[p])}, _EDID_EN)
-                                for p in range(1, _n + 1)]
-                             + [_FP_PENDING])
+                                for p in range(1, _n + 1)])
 BOARD_ERC_WAIVERS["base"] = ([("pin_to_pin", {(f"#FLG{h}2", "1"), ("U10", pin)},
                                "DDC_TAPh is the tap PCA9306's VREF2 supply node (200k from +5V), flagged as driven; "
                                "the ESP32's open-drain pin pulls it low to close the tap")
-                              for h, pin in ((1, "11"), (2, "17"))] + [_FP_PENDING])
+                              for h, pin in ((1, "11"), (2, "17"))])
 
 
 def erc(out, project, waivers=ERC_WAIVERS):

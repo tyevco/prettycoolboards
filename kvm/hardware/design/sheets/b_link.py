@@ -4,7 +4,7 @@ retimers, SS_TX leaves (hub upstream TX), SS_RX and USB_D come back, ENUM goes t
 base's load switch (b_power). See SPEC.md §4."""
 
 import nets
-from sheets.m_link import SLOT, SLOT_FIELDS, SLOT_FP
+from sheets.m_link import SLOT, SLOT_FIELDS, SLOT_FP, footprints  # noqa: F401  (the slot's footprint)
 
 SYMBOLS = [SLOT]
 

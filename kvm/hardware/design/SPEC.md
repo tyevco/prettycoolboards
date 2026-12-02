@@ -103,10 +103,14 @@ Every high-speed pair sits between grounds, and each side ends in a block of gro
   DDC from its source side to its sink side, and the sink side's 4.7k pull-ups are on the module. `ENUM` is per hop.
 * **The bridge** connects tab pad An to An and Bn to Bn. Both slots face the same way on their boards, so the
   straight bridge is right for every pair of neighbours.
-* **Current.** About 1.1 A per contact (PCIe CEM). Three `VLINK` contacts carry the worst chain's 1.1 A.
-* Slot candidate: Samtec PCIE-098-02-F-D-TH (land pattern from Samtec's "Recommended PCB layout", rev F); a JLC-
-  stocked equivalent is chosen in phase 3. The bridge's fingers are KiCad's `Connector_PCBEdge:BUS_PCIexpress_x8`,
-  on a 1.57 mm board with hard gold and a bevel.
+* **Current.** 1.1 A per contact minimum (the slot's drawing, 30 °C rise). Three `VLINK` contacts carry the worst
+  chain's 1.1 A.
+* **Slot:** Foxconn 2EG04927-D2DB-DF (LCSC C5141736), vertical through-hole, footprint
+  `kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927` generated from Foxconn drawing 203-0000-1369 rev B (top view): four
+  staggered rows of 0.70 mm holes (A even / A odd / B odd / B even at y -3.25 / -1.25 / +1.25 / +3.25 mm), positions
+  on 1.0 mm with a 3.0 mm jump over the key between 11 and 12, two 2.35 mm locating pegs. The bridge's fingers are
+  KiCad's `Connector_PCBEdge:BUS_PCIexpress_x8` (same position rule; A on B.Cu, B on F.Cu), on a 1.57 mm board with
+  hard gold and a bevel. The phase 4 jlcplace check compares the slot's land pattern with the LCSC part's record.
 
 ## 5. Data paths
 
@@ -189,10 +193,9 @@ survive.
 
 ## 12. Open items (later phases)
 
-* Footprints: the link slot (`kvm:PCIe_x8_Vertical_THT_P1.0mm`) and the USB-B 3.0 receptacle
-  (`kvm:USB3_B_Receptacle_Horizontal`) are generated with the boards in phase 3. Until then `build.py` waives
-  KiCad's `footprint_link_issues` for them, and only them.
-* The USB-B 3.0 receptacle part and the slot's JLC-stocked equivalent are chosen in phase 3.
+* Host USB-B 3.0 receptacle: XUNPU USB-306BWD-ARW (LCSC C2895032), footprint
+  `kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal` from the maker's recommended PCBA layout (top view). Its
+  pin-to-pad mapping is checked against the LCSC record by jlcplace in phase 4.
 * LCSC codes left blank in the BOM fields are filled and checked by `lcsc_check` in phase 4. The jlcplace check runs
   on every CPL then.
 * The VL817's exposed-pad size is checked against VIA Labs' package drawing in phase 3.

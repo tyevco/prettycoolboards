@@ -1,10 +1,7 @@
-ERC report (2026-12-01T22:35:37, Encoding UTF8)
+ERC report (2026-12-02T10:08:43, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
-[footprint_link_issues]: Footprint 'PCIe_x8_Vertical_THT_P1.0mm' not found in library 'kvm'
-    ; warning
-    @(45.72 mm, 54.61 mm): Symbol J90 [KVM_LINK_SLOT]
 
 ***** Sheet /Power: USB-C PD sink, VLINK switch, rails/
 
@@ -26,7 +23,7 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /Link: slot to module 1/
 
- ** ERC messages: 3  Errors 0  Warnings 3
+ ** ERC messages: 2  Errors 0  Warnings 2
 
  ** Ignored checks:
     - Global label only appears once in the schematic

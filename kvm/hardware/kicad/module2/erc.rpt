@@ -1,19 +1,7 @@
-ERC report (2026-12-01T22:37:27, Encoding UTF8)
+ERC report (2026-12-02T10:10:45, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
-[footprint_link_issues]: Footprint 'PCIe_x8_Vertical_THT_P1.0mm' not found in library 'kvm'
-    ; warning
-    @(45.72 mm, 57.15 mm): Symbol J70 [KVM_LINK_SLOT]
-[footprint_link_issues]: Footprint 'PCIe_x8_Vertical_THT_P1.0mm' not found in library 'kvm'
-    ; warning
-    @(177.80 mm, 54.61 mm): Symbol J71 [KVM_LINK_SLOT]
-[footprint_link_issues]: Footprint 'USB3_B_Receptacle_Horizontal' not found in library 'kvm'
-    ; warning
-    @(34.29 mm, 69.85 mm): Symbol J51 [USB3_B]
-[footprint_link_issues]: Footprint 'USB3_B_Receptacle_Horizontal' not found in library 'kvm'
-    ; warning
-    @(68.58 mm, 158.75 mm): Symbol J52 [USB3_B]
 
 ***** Sheet /Power: VLINK -> 3V3 -> 1V2/
 
@@ -43,7 +31,7 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /Link: upstream and downstream slots/
 
- ** ERC messages: 7  Errors 1  Warnings 6
+ ** ERC messages: 3  Errors 1  Warnings 2
 
  ** Ignored checks:
     - Global label only appears once in the schematic

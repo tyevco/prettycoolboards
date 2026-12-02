@@ -23,8 +23,35 @@ from sheets.symbols import (HD3SS3212, HD3SS3212_FIELDS, TS3USB221A, TS3USB221A_
 
 SYMBOLS = [HD3SS3212, TS3USB221A, TUSB522P]
 
-USB3B_FP = "kvm:USB3_B_Receptacle_Horizontal"      # generated in phase 3 from the chosen part's drawing
-USB3B_FIELDS = {"MPN": "", "Manufacturer": "", "LCSC": ""}
+USB3B_FP_NAME = "USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal"
+USB3B_FP = "kvm:" + USB3B_FP_NAME
+USB3B_FIELDS = {"MPN": "USB-306BWD-ARW", "Manufacturer": "XUNPU", "LCSC": "C2895032"}
+
+
+def footprints(fpgen, lib_dir):
+    """XUNPU USB-306BWD-ARW (USB 3.0 type B, right angle, through-hole), from its drawing's recommended PCBA layout
+    (top view). Origin: midway between the two 2.30 mm shell holes; the mating face (connector front edge) is at
+    y = +10.30, toward +y. Pins 1-4 (0.92 mm holes) at x +-1.25, y -4.71 (2, 1) and -2.71 (3, 4); pins 5-9
+    (0.70 mm) at y -6.71, x -4.25 / -2.50 / 0 / 2.50 / 4.25. Shell holes (SH) at x +-6.02."""
+    pcbnew = fpgen.pcbnew
+    fp = fpgen.Footprint(USB3B_FP_NAME, "USB 3.0 type B receptacle, right angle, through-hole (XUNPU "
+                         "USB-306BWD-ARW, LCSC C2895032), from the maker's recommended PCBA layout",
+                         "USB 3.0 B receptacle THT right angle", smd=False)
+    for num, x, y in (("1", 1.25, -4.71), ("2", -1.25, -4.71), ("3", -1.25, -2.71), ("4", 1.25, -2.71)):
+        fp.tht(num, x, y, 1.50, 0.92, shape="rect" if num == "1" else "circle")
+    for num, x in zip("56789", (-4.25, -2.50, 0.0, 2.50, 4.25)):
+        fp.tht(num, x, -6.71, 1.20, 0.70)
+    for x in (-6.02, 6.02):
+        fp.tht("SH", x, 0.0, 3.30, 2.30)
+    hx, y0, y1 = 6.0, -8.0, 10.30          # body 12.00 wide, 18.30 deep from the front edge
+    fp.fab_rect(-hx, y0, hx, y1)
+    fp.line(pcbnew.F_SilkS, -hx - 0.1, y0 - 0.1, hx + 0.1, y0 - 0.1)
+    for x in (-hx - 0.1, hx + 0.1):
+        fp.line(pcbnew.F_SilkS, x, y0 - 0.1, x, -2.0)
+        fp.line(pcbnew.F_SilkS, x, 2.0, x, y1 - 0.5)
+    fp.pin1_dot(2.6, -4.71)
+    fp.courtyard_rect(-7.95, y0 - 0.25, 7.95, y1 + 0.25)   # the shell pads reach x +-7.67
+    fp.save(lib_dir)
 
 
 def ss(name, ch):

@@ -3603,7 +3603,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "kvm:USB3_B_Receptacle_Horizontal"
+		(property "Footprint" "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal"
 			(at 34.29 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -3626,6 +3626,39 @@
 			)
 		)
 		(property "Description" "USB 3.0 type B receptacle, right angle"
+			(at 34.29 69.85 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "USB-306BWD-ARW"
+			(at 34.29 69.85 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "XUNPU"
+			(at 34.29 69.85 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2895032"
 			(at 34.29 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -5940,7 +5973,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "kvm:USB3_B_Receptacle_Horizontal"
+		(property "Footprint" "kvm:USB3_B_Receptacle_Xunpu_USB-306BWD-ARW_Horizontal"
 			(at 68.58 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -5963,6 +5996,39 @@
 			)
 		)
 		(property "Description" "USB 3.0 type B receptacle, right angle"
+			(at 68.58 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "USB-306BWD-ARW"
+			(at 68.58 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "XUNPU"
+			(at 68.58 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2895032"
 			(at 68.58 158.75 0)
 			(hide yes)
 			(show_name no)

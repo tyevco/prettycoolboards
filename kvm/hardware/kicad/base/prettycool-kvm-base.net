@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/mnt/c/source/tyevco/prettycoolboards/.claude/worktrees/kvm/kvm/hardware/kicad/base/prettycool-kvm-base.kicad_sch")
-		(date "2026-12-01T22:35:41")
+		(date "2026-12-02T10:08:47")
 		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -13563,15 +13563,17 @@
 		(comp
 			(ref "J90")
 			(value "LINK")
-			(footprint "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+			(footprint "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 			(description "KVM link: vertical PCIe x8 card-edge slot (98 contacts), our own pinout")
 			(fields
 				(field
-					(name "MPN") "PCIE-098-02-F-D-TH")
+					(name "MPN") "2EG04927-D2DB-DF")
 				(field
-					(name "Manufacturer") "Samtec")
+					(name "Manufacturer") "Foxconn")
 				(field
-					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+					(name "LCSC") "C5141736")
+				(field
+					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 				(field
 					(name "Datasheet")
 				)
@@ -13585,11 +13587,15 @@
 			)
 			(property
 				(name "MPN")
-				(value "PCIE-098-02-F-D-TH")
+				(value "2EG04927-D2DB-DF")
 			)
 			(property
 				(name "Manufacturer")
-				(value "Samtec")
+				(value "Foxconn")
+			)
+			(property
+				(name "LCSC")
+				(value "C5141736")
 			)
 			(property
 				(name "Sheetname")
@@ -15405,7 +15411,7 @@
 				(field
 					(name "Value") "KVM_LINK_SLOT")
 				(field
-					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_P1.0mm")
+					(name "Footprint") "kvm:PCIe_x8_Vertical_THT_Foxconn_2EG04927")
 				(field
 					(name "Datasheet")
 				)
