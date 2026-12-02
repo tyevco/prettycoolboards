@@ -4,7 +4,16 @@
       "defaults": {},
       "diff_pair_dimensions": [],
       "drc_exclusions": [],
-      "rules": {},
+      "rules": {
+        "min_track_width": 0.1,
+        "min_clearance": 0.1,
+        "min_via_diameter": 0.4,
+        "min_through_hole_diameter": 0.2,
+        "min_via_annular_width": 0.1,
+        "min_copper_edge_clearance": 0.3,
+        "min_hole_clearance": 0.2,
+        "min_hole_to_hole": 0.25
+      },
       "track_widths": [],
       "via_dimensions": []
     }
@@ -19,10 +28,157 @@
     "version": 1
   },
   "net_settings": {
-    "classes": [],
+    "classes": [
+      {
+        "name": "Default",
+        "track_width": 0.12,
+        "clearance": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.25
+      },
+      {
+        "name": "HDMI",
+        "track_width": 0.125,
+        "clearance": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.25,
+        "diff_pair_width": 0.125,
+        "diff_pair_gap": 0.325
+      },
+      {
+        "name": "USB3",
+        "track_width": 0.15,
+        "clearance": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.25,
+        "diff_pair_width": 0.15,
+        "diff_pair_gap": 0.3
+      },
+      {
+        "name": "USB2",
+        "track_width": 0.15,
+        "clearance": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.25,
+        "diff_pair_width": 0.15,
+        "diff_pair_gap": 0.3
+      },
+      {
+        "name": "Power",
+        "track_width": 0.4,
+        "clearance": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      },
+      {
+        "name": "Ground",
+        "track_width": 0.3,
+        "clearance": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.25
+      }
+    ],
     "meta": {
       "version": 0
-    }
+    },
+    "netclass_patterns": [
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_CK_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_CK_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_D0_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_D0_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_D1_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_D1_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_D2_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H1_D2_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_CK_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_CK_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_D0_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_D0_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_D1_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_D1_P"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_D2_N"
+      },
+      {
+        "netclass": "HDMI",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/H2_D2_P"
+      },
+      {
+        "netclass": "USB3",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/SS_RX_N"
+      },
+      {
+        "netclass": "USB3",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/SS_RX_P"
+      },
+      {
+        "netclass": "USB3",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/SS_TX_N"
+      },
+      {
+        "netclass": "USB3",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/SS_TX_P"
+      },
+      {
+        "netclass": "USB2",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/USB_D_N"
+      },
+      {
+        "netclass": "USB2",
+        "pattern": "/Bridge: two gold-finger tabs, straight through/USB_D_P"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "VLINK"
+      },
+      {
+        "netclass": "Ground",
+        "pattern": "GND"
+      }
+    ]
   },
   "pcbnew": {
     "page_layout_descr_file": ""

@@ -3,9 +3,10 @@
 A planned modular KVM designed as code. One console (one or two monitors, a keyboard, a mouse and any USB 3
 devices) switches between up to 16 computers. You grow it by plugging in more host modules.
 
-> **Status (2026-12-01): schematics.** The rev A schematics of the five boards are generated and pass the wiring
-> check and ERC ([hardware/design/SPEC.md](hardware/design/SPEC.md)). Nothing is laid out, built or measured, and
-> there is no firmware yet. Every figure and loss number on these pages comes from datasheets or is an estimate, to
+> **Status (2026-12-02): layout in progress.** The rev A schematics of the five boards are generated and pass the
+> wiring check and ERC ([hardware/design/SPEC.md](hardware/design/SPEC.md)). The two bridge boards are laid out and
+> pass DRC. The base and the modules are not laid out yet. Nothing is built or measured, and there is no firmware
+> yet. Every figure and loss number on these pages comes from datasheets or is an estimate, to
 > be checked when the boards are laid out and measured.
 
 ## The idea in one table

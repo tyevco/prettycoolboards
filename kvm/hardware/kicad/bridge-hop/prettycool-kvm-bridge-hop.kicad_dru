@@ -1,0 +1,62 @@
+(version 1)
+(rule "H1_CK: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H1_CK_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H1_D0: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H1_D0_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H1_D1: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H1_D1_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H1_D2: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H1_D2_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H2_CK: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H2_CK_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H2_D0: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H2_D0_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H2_D1: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H2_D1_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H2_D2: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/H2_D2_*')")
+	(constraint diff_pair_gap (min 0.305mm) (max 2.44mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "SS_TX: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/SS_TX_*')")
+	(constraint diff_pair_gap (min 0.28mm) (max 2.4mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "USB_D: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/USB_D_*')")
+	(constraint diff_pair_gap (min 0.28mm) (max 2.4mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "SS_RX: pair"
+	(condition "A.inDiffPair('/Bridge: two gold-finger tabs, straight through/SS_RX_*')")
+	(constraint diff_pair_gap (min 0.28mm) (max 2.4mm))
+	(constraint diff_pair_uncoupled (max 48mm))
+	(constraint skew (max 0.05mm) (within_diff_pairs)))
+(rule "H1 lanes: length"
+	(condition "A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_CK_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_CK_N' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_D0_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_D0_N' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_D1_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_D1_N' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_D2_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H1_D2_N'")
+	(constraint length (min 272.7mm) (max 285.9mm)))
+(rule "H2 lanes: length"
+	(condition "A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_CK_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_CK_N' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_D0_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_D0_N' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_D1_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_D1_N' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_D2_P' || A.NetName == '/Bridge: two gold-finger tabs, straight through/H2_D2_N'")
+	(constraint length (min 287.114mm) (max 300.314mm)))

@@ -9,8 +9,17 @@ in the generated projects), so a release that violates a pair rule stops like an
              drugen.matched("HDMI1 lanes", ["H1_D0_P", "H1_D0_N", ...], skew_max=1.0)]
     drugen.write(path_to_kicad_dru, rules)
 
-The file sits next to the board as `<project>.kicad_dru`. Net names in conditions are matched as KiCad writes them;
-a pattern is a KiCad wildcard (`*`, `?`).
+The file sits next to the board as `<project>.kicad_dru`. Net names in conditions are matched as KiCad writes them
+(a net local to a sheet carries its path: '/Bridge: .../H1_D0_P'); a pattern is a KiCad wildcard (`*`, `?`).
+
+KiCad 10 behaviour the rules have to live with (found on the KVM bridge, 2026-12-02):
+
+* A rule file KiCad cannot parse is dropped **silently**: kicad-cli then checks no custom rule at all. The layer
+  keywords `outer` / `inner` must be bare; quoted ("outer") they break the whole file. rule() writes them bare.
+* The diff-pair coupling check takes **one** gap window per pair. A `(layer ...)` clause, or a layer test in the
+  condition, only picks which rule a pair gets (from one of its segments); it does not give a window per layer.
+* Two `skew` constraints on the same net do not stack: the later rule wins. Check a matched group with length()
+  windows when its nets also have a within-pair skew rule.
 """
 
 from __future__ import annotations
@@ -53,7 +62,9 @@ def rule(name, condition, *constraints, layer=None):
     if not constraints:
         raise ValueError(f"rule {name!r} has no constraint")
     out = [f'(rule "{_quote(name)}"']
-    if layer:
+    if layer in ("outer", "inner"):                  # keywords: bare, or KiCad drops the whole file
+        out.append(f"\t(layer {layer})")
+    elif layer:
         out.append(f'\t(layer "{_quote(layer)}")')
     out.append(f'\t(condition "{_quote(condition)}")')
     out += [f"\t{c}" for c in constraints]

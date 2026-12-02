@@ -137,7 +137,15 @@ Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests
   `BoardBuilder.netclass(..., dp_width=, dp_gap=, dp_via_gap=)` sets the same on the board in memory.
 * **Pairs.** KiCad treats nets named `<base>_P` / `<base>_N` as a pair. Draw them with `pairroute.route_pair()`
   before the autorouters run (locked copper is never ripped), and put the pair rules in the `.kicad_dru` with
-  `drugen`, so a skew or gap error stops the release like any DRC error.
+  `drugen`, so a skew or gap error stops the release like any DRC error. Three KiCad 10 limits (2026-12-02, the KVM
+  bridge; details in `drugen.py`'s docstring):
+  * a rule file KiCad cannot parse is dropped silently. `outer` / `inner` must be bare, and `drugen.rule()` writes
+    them that way;
+  * the pair gap is one window per pair, not per layer;
+  * two `skew` constraints on one net don't stack, so check a matched group with `length()` windows.
+
+  Prove a board's rules really bite by tightening a copy and checking that DRC fails. A sheet-local net carries its
+  path (`/Sheet/H1_D0_P`), so patterns must match the full name.
 * **Assembly variants.** A part whose `Variants` field lists variant names (`fields={"Variants": "2H"}`) is fitted
   only in those. `fab.jlc_bom(net, out, variant=...)` writes that variant's BOM, and `fab.variant_board()` a copy
   of the board with the other parts DNP for the variant's CPL and jlcplace check. The copper is one board.

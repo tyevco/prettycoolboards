@@ -79,6 +79,20 @@ def test_skew_rule_fires_in_kicad(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+def test_layer_keyword_keeps_the_file_alive(tmp_path):
+    """A quoted "outer" made KiCad drop the whole rule file without a word: the skew rule beside it must still fire."""
+    assert "(layer outer)" in drugen.rule("o", "A.NetName == 'A_P'", "(constraint track_width (min 0.1mm))",
+                                          layer="outer")
+    assert '(layer "In3.Cu")' in drugen.rule("i", "A.NetName == 'A_P'", "(constraint track_width (min 0.1mm))",
+                                             layer="In3.Cu")
+    path = _board(tmp_path, 25.0)
+    rules = [drugen.pair("A", "A_*", skew_max=0.5),
+             drugen.rule("outer width", "A.NetName == 'A_P'", "(constraint track_width (min 0.05mm))", layer="outer")]
+    drugen.write(path.replace(".kicad_pcb", ".kicad_dru"), rules)
+    assert "skew_out_of_range" in _drc_types(path)
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
 def test_length_rule_fires_in_kicad(tmp_path):
     path = _board(tmp_path, 20.0)
     drugen.write(path.replace(".kicad_pcb", ".kicad_dru"), [drugen.length("A", ["A_P", "A_N"], lo=30, hi=40)])

@@ -176,14 +176,58 @@ Every high-speed pair sits between grounds, and each side ends in a block of gro
 
 The concept's budget (`kvm/docs/concept.md` §8) holds: per hop, a 6 Gbps lane crosses two slot contacts, a bridge,
 board traces and one passive switch per tree level before the next retimer, inside the TMDS181's 15 dB-class
-equaliser range. Phase 3 sets the 6-layer stack, 100 Ω differential pairs (90 Ω for USB) and the skew and length
-rules (`tools/drugen.py`), and pre-routes the pairs (`tools/pairroute.py`).
+equaliser range.
+
+**Stack-up:** every board is 6-layer JLC06161H-3313 (jlcpcb.com/impedance, read 2026-12-02): F.Cu / 0.0994 3313 /
+In1 / 0.55 core / In2 / 0.1088 2116 / In3 / 0.55 core / In4 / 0.0994 3313 / B.Cu, 1 oz outer and 0.5 oz inner
+copper, about 1.55 mm. In1 and In4 are GND. The pairs run on the outer layers over them, or on In3 between In2 and In4.
+
+**Pair geometry** (hwtools `sicalc solve`, 2D field solver, on this stack with JLC's 0.0178 mm etch and 15 µm mask,
+2026-12-02; width / gap in mm, Zdiff):
+
+| Where | HDMI (100 Ω) | USB 3 and USB 2 (90 Ω) |
+|---|---|---|
+| Outer layer, coupled | 0.13 / 0.18: 99.9 Ω | 0.15 / 0.15: 91.0 Ω |
+| In3 stripline, 0.45 mm P-N pitch | 0.125 / 0.325: about 100 Ω (0.12 / 0.35 gives 102.1, 0.13 / 0.32 gives 97.8) | 0.15 / 0.30: 91.0 Ω |
+| Outer layer, single-ended | 0.16: 50.8 Ω (the bridge's loosely coupled climbs) | 0.20: about 45 Ω |
+
+**Rules:** `layout.py` writes each board's `.kicad_dru` with `tools/drugen.py` (gap window, within-pair skew 0.05 mm,
+uncoupled length, a length window per HDMI head). KiCad checks a pair's gap as one window for the whole pair, not
+per layer, so `layout.py` also measures the exact coupling from the routed board and writes a pair report next to
+it (`<project>-pairs.md`). The layout run fails if any In3 gap is more than 5 µm off or any pair's skew is over
+0.05 mm.
+
+**The bridge** (laid out, 2026-12-02). The two tabs carry the same pin order one tab pitch apart, so on any one layer
+every connection would cross every other. Each net therefore climbs from its finger on the finger's own layer (A
+side: B.Cu, B side: F.Cu) to a via, crosses to the other tab on In3 at a height no other net uses, and drops back down
+the same way. A via only ever sits at its own net's height, so no via lands on another net's crossing run. The B-side
+climbs jog half a pitch sideways, which keeps them clear of the A-side vias in the same columns.
+
+* The crossing runs are coupled pairs on In3 (the table above). The climbs are two separate 50 Ω lines, 1.0 mm (A) or
+  2.0 mm (B) apart. P crosses on the upper height, so each of N's climbs carries a 0.45 mm deskew bump: skew is 0.000 mm
+  on every pair.
+* Each head's four lanes are routed together. Their lengths differ only by their climbs: 10.5 mm (about 63 ps per
+  bridge, about 0.5 ns over 8 hops).
+* A row of GND stitching vias runs between neighbouring pairs, including the 200 mm stretch of the hop emulator.
+  In1, In2 and In4 are solid GND, and In3 and the outer layers are poured GND around the routing.
+* `VLINK` (positions 1-3) runs as an arch along the top of both outer layers, stitched together.
+* The board is 38.4 mm tall from the card edge. The tab pitch is 64.0 mm (§10).
+* The hop emulator (`bridge-hop`) is the same layout with a 264.0 mm tab pitch: the two boards lie on the bench 200 mm
+  further apart, and every pair is 200 mm longer (about 2 dB at 3 GHz).
 
 ## 10. Mechanical envelope
 
 Set in phase 3 (board outlines, connector edges, slot positions) and phase 5 (cases). The fixed points: host
 connectors and buttons on each module's front edge; the link slots near the two side edges, at the same height and
 pitch on every board, so a bridge of one length joins any two neighbours.
+
+* **The slots run parallel to the rear edge, position 1 toward the left.** On every board, the upstream slot
+  (J70) has its position 1 4.5 mm from the left edge. The downstream slot (J71, and the base's J90) has its position 1
+  54.5 mm from the right edge, so its body ends 1.5 mm from that edge. All slots sit at the same distance from the
+  rear edge, which is set with the first board's layout.
+* **Neighbouring boards' edges are 5.0 mm apart in their cases** (two 2.0 mm walls and 0.5 mm clearance each side).
+* So the **bridge tab pitch is 64.0 mm** (54.5 + 5.0 + 4.5), the same for every pair of neighbours. The bridge
+  stands 38.4 mm above its card edge.
 
 ## 11. Bring-up tunables
 
@@ -199,3 +243,5 @@ survive.
 * LCSC codes left blank in the BOM fields are filled and checked by `lcsc_check` in phase 4. The jlcplace check runs
   on every CPL then.
 * The VL817's exposed-pad size is checked against VIA Labs' package drawing in phase 3.
+* Phase 3 status: the two bridges are laid out, routed and pass DRC with schematic parity. The base and the two modules
+  are not laid out yet.
