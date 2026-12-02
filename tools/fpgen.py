@@ -74,6 +74,54 @@ class Footprint:
         p.SetLayerSet(ls)
         return p
 
+    def exposed_pad(self, num, x, y, w, h, paste_grid=(2, 2), paste_ratio=0.5, via_grid=None, via_pitch=1.0,
+                    via_drill=0.3, via_size=0.5, layer="F"):
+        """A QFN/DFN thermal pad: copper and mask without paste, `paste_grid` (cols, rows) paste windows covering
+        about `paste_ratio` of the pad (the usual 50-60 % so the part does not float), and an optional `via_grid`
+        (cols, rows) of tented thermal vias at `via_pitch`, all numbered `num` so they join the pad's net."""
+        cu, mask, pst = (pcbnew.F_Cu, pcbnew.F_Mask, pcbnew.F_Paste) if layer == "F" else \
+            (pcbnew.B_Cu, pcbnew.B_Mask, pcbnew.B_Paste)
+        pad = self._pad(num, x, y, w, h, "rect", pcbnew.PAD_ATTRIB_SMD, [cu, mask])
+        cols, rows = paste_grid
+        k = paste_ratio ** 0.5                       # each window's side scales by sqrt(area ratio)
+        cw, ch = w / cols, h / rows
+        for i in range(cols):
+            for j in range(rows):
+                cx = x - w / 2 + cw * (i + 0.5)
+                cy = y - h / 2 + ch * (j + 0.5)
+                self._pad("", cx, cy, cw * k, ch * k, "roundrect", pcbnew.PAD_ATTRIB_SMD, [pst])
+        if via_grid:
+            vc, vr = via_grid
+            for i in range(vc):
+                for j in range(vr):
+                    vx = x + (i - (vc - 1) / 2) * via_pitch
+                    vy = y + (j - (vr - 1) / 2) * via_pitch
+                    v = self._pad(num, vx, vy, via_size, via_size, "circle", pcbnew.PAD_ATTRIB_PTH, [cu],
+                                  drill=via_drill)
+                    v.SetLayerSet(pcbnew.LSET.AllCuMask())          # tented: no mask opening, no paste
+        return pad
+
+    def card_edge(self, side_a, side_b, pitch=1.0, finger_w=0.7, finger_h=4.0, short=(), short_h=2.4,
+                  edge_y=0.0, x0=0.0, key_after=None, key_gap=0.0):
+        """Gold fingers along a board edge at y = `edge_y` (the fingers run from the edge inward, toward -y): pad
+        names `side_a` on F.Cu and `side_b` on B.Cu, position by position, `pitch` apart from x = `x0`. A key
+        notch after position `key_after` (1-based) adds `key_gap` mm; the notch itself is cut in the board
+        outline. Names in `short` get `short_h` fingers (a PCIe-style presence pin mates last). No paste; the
+        mask opens over the fingers. Returns the x of each position."""
+        if len(side_a) != len(side_b):
+            raise ValueError("side A and side B need the same number of positions (use '' for an empty one)")
+        xs = []
+        for i, (a, b) in enumerate(zip(side_a, side_b)):
+            x = x0 + i * pitch + (key_gap if key_after is not None and i >= key_after else 0.0)
+            xs.append(x)
+            for name, cu, mask in ((a, pcbnew.F_Cu, pcbnew.F_Mask), (b, pcbnew.B_Cu, pcbnew.B_Mask)):
+                if not name:
+                    continue
+                hgt = short_h if name in short else finger_h
+                self._pad(name, x, edge_y - hgt / 2, finger_w, hgt, "rect", pcbnew.PAD_ATTRIB_SMD, [cu, mask])
+        self.fp.SetAttributes(pcbnew.FP_SMD | pcbnew.FP_BOARD_ONLY)
+        return xs
+
     def npth(self, x, y, drill):
         layers = [pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.F_Mask, pcbnew.B_Mask]
         return self._pad("", x, y, drill, drill, "circle", pcbnew.PAD_ATTRIB_NPTH, layers, drill=drill)

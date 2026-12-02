@@ -42,11 +42,43 @@ def pos_csv(pcb, out_csv):
     return out_csv
 
 
-def jlc_bom(netlist_path, out_csv):
+VARIANT_FIELD = "Variants"
+
+
+def fitted(fields, variant):
+    """Assembly variants: a part whose `Variants` field lists variant names (comma separated, e.g. "2H" for the
+    second video head) is fitted only in those; a part without the field is fitted in every variant. `variant`
+    None means the full board (everything fitted)."""
+    names = [v.strip() for v in fields.get(VARIANT_FIELD, "").split(",") if v.strip()]
+    return variant is None or not names or variant in names
+
+
+def variant_board(pcb, out_pcb, variant):
+    """A copy of board `pcb` (and its project) with every part not fitted in `variant` marked DNP, for the BOM,
+    CPL and placement check of that variant (the copper is the same board). Returns the refs made DNP."""
+    import shutil
+    import pcbnew
+    b = pcbnew.LoadBoard(pcb)
+    dnp = []
+    for fp in b.GetFootprints():
+        fields = {f.GetName(): f.GetText() for f in fp.GetFields()}
+        if not fitted(fields, variant):
+            fp.SetDNP(True)
+            dnp.append(fp.GetReference())
+    pro = pcb.replace(".kicad_pcb", ".kicad_pro")
+    if os.path.exists(pro):
+        shutil.copyfile(pro, out_pcb.replace(".kicad_pcb", ".kicad_pro"))
+    pcbnew.SaveBoard(out_pcb, b)
+    return sorted(dnp, key=_refkey)
+
+
+def jlc_bom(netlist_path, out_csv, variant=None):
     comps, _ = pcbgen.load_netlist(netlist_path)
     groups: "OrderedDict[tuple, list]" = OrderedDict()
     for ref, c in sorted(comps.items(), key=lambda kv: _refkey(kv[0])):
         if not c["footprint"] or c["fields"].get("DNP") or "dnp" in c["props"]:
+            continue
+        if not fitted(c["fields"], variant):
             continue
         if "exclude_from_bom" in c["props"]:
             continue

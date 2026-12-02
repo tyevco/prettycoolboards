@@ -14,7 +14,11 @@ hand-edit them: change the Python and rebuild.
 | `schplace.py` | The placer and router behind `schgen`: clusters, anchor ICs, satellite parts placed next to the pin they serve, and an orthogonal grid maze router that draws every wire |
 | `netlist_diff.py` | Proves two KiCad netlists are electrically identical (same nets, same `(ref, pin)` members, same component fields). It is the gate for any generator change. `--pin-rename REF:OLD=NEW` maps a pin a library update renumbered (reported as a NOTE); a Datasheet of `~` (KiCad 9) equals an empty one (KiCad 10) |
 | `pcbgen.py` | Builds a `.kicad_pcb` from the KiCad netlist through the `pcbnew` API: footprints linked to symbols, outline, zones, keepouts, fills, and Specctra DSN/SES I/O for Freerouting |
-| `fab.py` | Gerbers, drill files, and the JLCPCB BOM (the CPL comes from jlcplace) |
+| `fab.py` | Gerbers (every copper layer of an N-layer board), drill files, and the JLCPCB BOM (the CPL comes from jlcplace). Assembly variants: `fitted()` and `variant_board()` (see "High-speed boards") |
+| `drugen.py` | Writes KiCad custom rules (`<project>.kicad_dru`) for what net classes cannot carry: skew inside each differential pair, skew across a matched group, length windows, pair gap and width, uncoupled length, class clearance. KiCad's DRC enforces them |
+| `pairroute.py` | Draws a differential pair from one centreline as locked copper: both tracks at the class gap, via pairs and GND return vias at layer changes, a serpentine for length matching, deskew bumps, a GND via fence |
+| `link_contract.py` | Checks that a connector shared by several boards (a board-to-board link) carries the same net on the same pin in every board's netlist, with renamed slots, allowed no-connects and adjacent `_P`/`_N` pins |
+| `fpgen.py` | Builds footprints for parts missing from the KiCad libraries: SMD/THT pads, exposed pads with paste windows and tented thermal vias, card-edge gold fingers |
 | `jlcplace_gate.py` | The release gate around [jlcplace](https://github.com/tyevco/jlcplace): `jlcplace cpl` writes the JLCPCB CPL, `jlcplace check` simulates JLC's placement of every row with JLC's own EasyEDA footprints over the Gerbers, and the release refuses on any red row. Also turns the yellow rows and the preview checklist into ORDER-NOTES lines. Replaces the former `jlc_cpl.py` (see below) |
 
 ## Wiring rule
@@ -114,6 +118,29 @@ What changed between KiCad 9 and 10 for this toolchain:
   `layout.set_jumper_pads` writes them into the board text (the USBLC6's I/O pins).
 * The user library tables live in `~/.config/kicad/10.0/` (`cp /usr/share/kicad/template/{sym,fp}-lib-table`); the
   stock libraries are `${KICAD10_SYMBOL_DIR}` / `${KICAD10_FOOTPRINT_DIR}` (`/usr/share/kicad/...`).
+
+## High-speed boards
+
+Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests/test_stackup.py`,
+`test_drugen.py`, `test_pairroute.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
+
+* **Any copper layer count.** `pcbgen.cu_layer_names(n)` / `copper_layers(board)` give the copper stack top to
+  bottom. The Gerbers, the via and debris helpers and the grid router's defaults follow it (on 4+ layers the router
+  keeps tracks off In1, the GND plane; a 6-layer board passes its own `layers` / `plane_layers`, also through
+  `finish_route.finish(router_kw=...)`).
+* **Stack-up as data.** `pcbgen.apply_stackup(pcb, items)` writes the fab stack (name, type, thickness, material,
+  er) into the board and refuses a stack whose copper is not the board's. `set_plane_layers()` marks plane layers
+  for Freerouting.
+* **Project rules.** KiCad 10's DRC reads its minimums and net classes from the `.kicad_pro`:
+  `write_project_rules(pro, min_track_width=..., ...)` and `write_project_netclasses(pro, spec)` (a spec row's
+  diff-pair tuple is `(width, gap[, via_gap])`; a row named `Default` sets the default class).
+  `BoardBuilder.netclass(..., dp_width=, dp_gap=, dp_via_gap=)` sets the same on the board in memory.
+* **Pairs.** KiCad treats nets named `<base>_P` / `<base>_N` as a pair. Draw them with `pairroute.route_pair()`
+  before the autorouters run (locked copper is never ripped), and put the pair rules in the `.kicad_dru` with
+  `drugen`, so a skew or gap error stops the release like any DRC error.
+* **Assembly variants.** A part whose `Variants` field lists variant names (`fields={"Variants": "2H"}`) is fitted
+  only in those. `fab.jlc_bom(net, out, variant=...)` writes that variant's BOM, and `fab.variant_board()` a copy
+  of the board with the other parts DNP for the variant's CPL and jlcplace check. The copper is one board.
 
 ## Requirements
 
