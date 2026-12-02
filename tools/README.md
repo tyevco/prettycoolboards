@@ -16,7 +16,8 @@ hand-edit them: change the Python and rebuild.
 | `pcbgen.py` | Builds a `.kicad_pcb` from the KiCad netlist through the `pcbnew` API: footprints linked to symbols, outline, zones, keepouts, fills, and Specctra DSN/SES I/O for Freerouting |
 | `fab.py` | Gerbers (every copper layer of an N-layer board), drill files, and the JLCPCB BOM (the CPL comes from jlcplace). Assembly variants: `fitted()` and `variant_board()` (see "High-speed boards") |
 | `drugen.py` | Writes KiCad custom rules (`<project>.kicad_dru`) for what net classes cannot carry: skew inside each differential pair, skew across a matched group, length windows, pair gap and width, uncoupled length, class clearance. KiCad's DRC enforces them |
-| `pairroute.py` | Draws a differential pair from one centreline as locked copper: both tracks at the class gap, via pairs and GND return vias at layer changes, a serpentine for length matching, deskew bumps, a GND via fence |
+| `pairroute.py` | Draws a differential pair from one centreline as locked copper: both tracks at the class gap, via pairs and GND return vias at layer changes, a serpentine for length matching, deskew bumps, a GND via fence. Width and gap may differ per layer |
+| `pairgrid.py` | Routes differential pairs around what is already on the board: fan-out stubs from a P and an N pad to a pair head (`escape()`), then an A* search on a grid for the pair's centreline (45-degree turns, a minimum straight run, via pairs with GND return vias where a clear disc allows), drawn with `pairroute`. When the two ends disagree on polarity, which no rotation fixes, the path takes one twist: a layer change on which P and N cross |
 | `link_contract.py` | Checks that a connector shared by several boards (a board-to-board link) carries the same net on the same pin in every board's netlist, with renamed slots, allowed no-connects and adjacent `_P`/`_N` pins |
 | `fpgen.py` | Builds footprints for parts missing from the KiCad libraries: SMD/THT pads, exposed pads with paste windows and tented thermal vias, card-edge gold fingers |
 | `jlcplace_gate.py` | The release gate around [jlcplace](https://github.com/tyevco/jlcplace): `jlcplace cpl` writes the JLCPCB CPL, `jlcplace check` simulates JLC's placement of every row with JLC's own EasyEDA footprints over the Gerbers, and the release refuses on any red row. Also turns the yellow rows and the preview checklist into ORDER-NOTES lines. Replaces the former `jlc_cpl.py` (see below) |
@@ -122,7 +123,7 @@ What changed between KiCad 9 and 10 for this toolchain:
 ## High-speed boards
 
 Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests/test_stackup.py`,
-`test_drugen.py`, `test_pairroute.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
+`test_drugen.py`, `test_pairroute.py`, `test_pairgrid.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
 
 * **Any copper layer count.** `pcbgen.cu_layer_names(n)` / `copper_layers(board)` give the copper stack top to
   bottom. The Gerbers, the via and debris helpers and the grid router's defaults follow it (on 4+ layers the router

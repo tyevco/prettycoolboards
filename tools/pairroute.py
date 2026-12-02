@@ -17,6 +17,9 @@ autorouters run around them (locked copper is never ripped or trimmed by pcbgen 
   turn left and right equally, so they add no skew inside the pair.
 * After offsetting, the shorter track of the pair gets small outward bumps until P and N are within `skew_tol`
   (corners turn the inner track short).
+* `width` and `gap` may be dicts keyed by layer name, for a pair whose geometry differs per layer (an outer-layer
+  microstrip and an inner stripline of the same impedance). `extra` is P's length minus N's outside the segments
+  (fan-out stubs drawn by the caller), so the deskew balances the whole pair.
 * `fence_pitch` drops a row of `gnd` vias along each side of every straight run (stitching the reference planes
   around the pair). Nothing here checks clearance to other copper: KiCad's DRC does, with the pair rules from
   drugen.py.
@@ -57,6 +60,11 @@ def _unit(a):
     if n == 0:
         raise ValueError("zero-length segment in a centreline")
     return (a[0] / n, a[1] / n)
+
+
+def per_layer(v, layer):
+    """A width or gap given as one number or as {layer: value}."""
+    return v[layer] if isinstance(v, dict) else v
 
 
 def _left(d):
@@ -178,18 +186,19 @@ def _deskew(line, other_side, skew, h_max, flat):
 
 # --------------------------------------------------------------------------- planning (no KiCad needed)
 def plan_pair(segments, width, gap, via=0.45, via_gap=0.3, taper=0.5, skew_tol=0.02, deskew_h=None,
-              deskew_flat=0.3):
+              deskew_flat=0.3, extra=0.0):
     """The pair's geometry from `segments` [(layer, [(x, y), ...]), ...]: returns a dict with 'p' and 'n', each a
-    list of (layer, points), 'vias' [(p_xy, n_xy, centre, normal)], and the lengths and skew."""
+    list of (layer, points), 'vias' [(p_xy, n_xy, centre, normal)], and the lengths and skew (P minus N, `extra`
+    included)."""
     if not segments:
         raise ValueError("no segments")
     for (_, a), (_, b) in zip(segments, segments[1:]):
         if _norm(_sub(a[-1], b[0])) > 1e-6:
             raise ValueError(f"a layer change must share its point: {a[-1]} vs {b[0]}")
-    d = (width + gap) / 2
     dv = (via + via_gap) / 2
     p_out, n_out, vias = [], [], []
     for si, (layer, pts) in enumerate(segments):
+        d = (per_layer(width, layer) + per_layer(gap, layer)) / 2
         pts = _dedupe(list(pts))
         if len(pts) < 2:
             raise ValueError(f"segment {si} on {layer} needs two points")
@@ -214,15 +223,15 @@ def plan_pair(segments, width, gap, via=0.45, via_gap=0.3, taper=0.5, skew_tol=0
             vias.append((p_out[-1][1][-1], n_out[-1][1][-1], pts[-1], _left(u)))
     lp = sum(length(x) for _, x in p_out)
     ln = sum(length(x) for _, x in n_out)
-    skew = lp - ln
+    skew = lp + extra - ln
     if abs(skew) > skew_tol:
-        h = deskew_h if deskew_h is not None else gap * 2
         short, side = (n_out, -1) if skew > 0 else (p_out, +1)
         k = max(range(len(short)), key=lambda i: _longest(short[i][1])[1])
+        h = deskew_h if deskew_h is not None else per_layer(gap, short[k][0]) * 2
         short[k] = (short[k][0], _deskew(short[k][1], -side, abs(skew), h, deskew_flat))
         lp = sum(length(x) for _, x in p_out)
         ln = sum(length(x) for _, x in n_out)
-    return {"p": p_out, "n": n_out, "vias": vias, "len_p": lp, "len_n": ln, "skew": lp - ln,
+    return {"p": p_out, "n": n_out, "vias": vias, "len_p": lp, "len_n": ln, "skew": lp + extra - ln,
             "len": (lp + ln) / 2}
 
 
@@ -280,16 +289,17 @@ def _via(b, net, p, dia, drill, locked):
 
 
 def route_pair(b, p_net, n_net, segments, width, gap, via=0.45, drill=0.25, via_gap=0.3, taper=0.5,
-               gnd=None, return_clear=0.2, fence_pitch=None, fence_clear=0.25, skew_tol=0.02, locked=True):
+               gnd=None, return_clear=0.2, fence_pitch=None, fence_clear=0.25, skew_tol=0.02, locked=True,
+               extra=0.0, deskew_h=None):
     """Draw the pair on board `b` (see the module docstring). Returns plan_pair()'s dict plus 'fence' (via
     centres) and 'items' (the created tracks and vias)."""
-    plan = plan_pair(segments, width, gap, via, via_gap, taper, skew_tol)
+    plan = plan_pair(segments, width, gap, via, via_gap, taper, skew_tol, deskew_h=deskew_h, extra=extra)
     pn, nn = _net(b, p_net), _net(b, n_net)
     items = []
     for net, lines in ((pn, plan["p"]), (nn, plan["n"])):
         for layer, pts in lines:
             for p, q in zip(pts, pts[1:]):
-                items.append(_track(b, net, layer, p, q, width, locked))
+                items.append(_track(b, net, layer, p, q, per_layer(width, layer), locked))
     g = _net(b, gnd) if gnd else None
     for p_xy, n_xy, c, nrm in plan["vias"]:
         items.append(_via(b, pn, p_xy, via, drill, locked))
@@ -300,7 +310,9 @@ def route_pair(b, p_net, n_net, segments, width, gap, via=0.45, drill=0.25, via_
             items.append(_via(b, g, _add(c, _mul(nrm, -r)), via, drill, locked))
     fence = []
     if g is not None and fence_pitch:
-        fence = fence_points(segments, (width + gap) / 2 + width / 2, via, fence_clear, fence_pitch,
+        wmax = max(per_layer(width, lay) for lay, _ in segments)
+        gmax = max(per_layer(gap, lay) for lay, _ in segments)
+        fence = fence_points(segments, (wmax + gmax) / 2 + wmax / 2, via, fence_clear, fence_pitch,
                              end_skip=taper + via)
         for f in fence:
             items.append(_via(b, g, f, via, drill, locked))
