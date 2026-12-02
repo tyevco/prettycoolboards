@@ -1106,34 +1106,12 @@ def netclasses(bb, cfg, allnets):
     spec = [s_ for s_ in spec if s_[1]]
     bb.board.GetDesignSettings().m_NetSettings.ClearNetclassPatternAssignments()
     for name, nets_, track, c, via, drill, dp in spec:
-        bb.netclass(name, nets_, track=track, clearance=c, via=via, via_drill=drill)
-        if dp:
-            nc = bb.board.GetDesignSettings().m_NetSettings.GetNetClassByName(name)
-            nc.SetDiffPairWidth(MM(dp[0]))
-            nc.SetDiffPairGap(MM(dp[1]))
+        bb.netclass(name, nets_, track=track, clearance=c, via=via, via_drill=drill,
+                    dp_width=dp[0] if dp else None, dp_gap=dp[1] if dp else None)
     return spec
 
 
-def write_project_netclasses(pro, spec):
-    """Put the net classes of `spec` (netclasses()) into the project file, replacing the classes of those names and
-    every net pattern."""
-    with open(pro, encoding="utf-8") as f:
-        d = json.load(f)
-    ns = d.setdefault("net_settings", {})
-    classes = ns.setdefault("classes", [])
-    base = dict(next((c for c in classes if c.get("name") == "Default"), {}))
-    for name, nets_, track, c, via, drill, dp in spec:
-        e = next((x for x in classes if x.get("name") == name), None)
-        if e is None:
-            e = dict(base)
-            classes.append(e)
-        e.update({"name": name, "track_width": track, "clearance": c, "via_diameter": via, "via_drill": drill})
-        if dp:
-            e.update({"diff_pair_width": dp[0], "diff_pair_gap": dp[1]})
-    ns["netclass_patterns"] = [{"netclass": name, "pattern": n} for name, nets_, *_ in spec for n in sorted(nets_)]
-    with open(pro, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=2)
-        f.write("\n")
+write_project_netclasses = pcbgen.write_project_netclasses  # (netclasses()' spec into the .kicad_pro)
 
 
 def generate(board, pours=True):
@@ -2181,43 +2159,10 @@ SLIDER_STACKUP = [
 SLIDER_STACK_ID = "JLC04101H-3313"
 
 
-def stackup_sexpr(items, finish="ENIG"):
-    out = ["\t\t(stackup"]
-    for name, typ, t, mat, er in items:
-        s = f'\t\t\t(layer "{name}"\n\t\t\t\t(type "{typ}")'
-        if t is not None:
-            s += f"\n\t\t\t\t(thickness {t:g})"
-        if mat is not None:
-            s += f'\n\t\t\t\t(material "{mat}")'
-        if er is not None:
-            s += f"\n\t\t\t\t(epsilon_r {er:g})"
-            if typ in ("prepreg", "core"):
-                s += "\n\t\t\t\t(loss_tangent 0.02)"
-        out.append(s + "\n\t\t\t)")
-    out.append(f'\t\t\t(copper_finish "{finish}")\n\t\t\t(dielectric_constraints no)\n\t\t)')
-    return "\n".join(out)
-
-
-def set_stackup(path, items):
-    """Write the fab stack-up into the board's (setup) (the board had none, so KiCad, sicalc and pcbroute fell back to
-    KiCad's default stack: the USB pair read 125 ohm there). pcbnew keeps it through every later load / save."""
-    with open(path, encoding="utf-8") as f:
-        s = f.read()
-    i = s.find("(setup")
-    if i < 0:
-        raise RuntimeError("no (setup) in " + path)
-    j = s.find("(stackup", i)
-    end = _sexpr_end(s, i)
-    if 0 <= j < end:                                   # replace an existing one
-        s = s[:j].rstrip(" \t") + stackup_sexpr(items).lstrip("\t") + s[_sexpr_end(s, j):]
-    else:
-        nl = s.index("\n", i)
-        s = s[:nl + 1] + stackup_sexpr(items) + "\n" + s[nl + 1:]
-    total = sum(t for _, _, t, _, _ in items if t)
-    s = re.sub(r"\(general\s*\(thickness [0-9.]+\)", f"(general\n\t\t(thickness {total:g})", s, count=1)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(s)
-    return total
+# Write the fab stack-up into the board's (setup) (the board had none, so KiCad, sicalc and pcbroute fell back to
+# KiCad's default stack: the USB pair read 125 ohm there). pcbnew keeps it through every later load / save.
+stackup_sexpr = pcbgen.stackup_sexpr
+set_stackup = pcbgen.apply_stackup
 
 
 def set_jumper_pads(path, groups):
@@ -2246,13 +2191,7 @@ def set_jumper_pads(path, groups):
 def set_layer_types(path, layers):
     if layers != 4:
         return
-    with open(path, encoding="utf-8") as f:
-        s = f.read()
-    s, n = re.subn(r'\((\d+) "In1\.Cu" signal\)', r'(\1 "In1.Cu" power)', s)
-    if not n and '"In1.Cu" power' not in s:
-        raise RuntimeError("In1.Cu layer entry not found: the GND plane would be routed as a signal layer")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(s)
+    pcbgen.set_plane_layers(path, ["In1.Cu"])  # the GND plane, so Freerouting keeps tracks off it
 
 
 def drc(path, warnings=None, kicad_cli="kicad-cli"):
@@ -2272,16 +2211,7 @@ def drc(path, warnings=None, kicad_cli="kicad-cli"):
     return rpt, counts
 
 
-def _sexpr_end(s, i):
-    depth = 0
-    for k in range(i, len(s)):
-        if s[k] == "(":
-            depth += 1
-        elif s[k] == ")":
-            depth -= 1
-            if not depth:
-                return k + 1
-    raise ValueError("unbalanced s-expression")
+_sexpr_end = pcbgen.sexpr_end
 
 
 def dsn_plane_as_layer_rule(dsn, net="GND", layer="In1.Cu"):

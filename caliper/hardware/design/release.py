@@ -372,7 +372,7 @@ def release(board, force=False, refit=False):
             f.write("REVIEW-ONLY package written with --force: do not order. See ORDER-NOTES.md.\n")
     subprocess.run([kicad_cli(), "sch", "export", "pdf", "-o", os.path.join(out, f"{proj}-schematic.pdf"), sch],
                    capture_output=True)
-    cu = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"] if BOARDS[board] == 4 else ["F.Cu", "B.Cu"]
+    cu = fab.pcbgen.cu_layer_names(BOARDS[board])
     board_pdf(pcb, os.path.join(out, f"{proj}-top.pdf"), ["F.Cu", "F.Silkscreen", "F.Fab", "Edge.Cuts"])
     board_pdf(pcb, os.path.join(out, f"{proj}-bottom.pdf"), ["B.Cu", "B.Silkscreen", "B.Fab", "Edge.Cuts"])
     for layer in cu:

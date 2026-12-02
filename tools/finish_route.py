@@ -222,11 +222,18 @@ def net_clusters(b, netcode, plane_layers=()):
 
 # --------------------------------------------------------------------------- router
 class Router:
-    def __init__(self, b, layers=(pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu), via_layers=None, grid=0.025,
-                 margin=0.6, via_cost_mm=1.2, plane_layers=(pcbnew.In1_Cu,), log=print):
+    def __init__(self, b, layers=None, via_layers=None, grid=0.025,
+                 margin=0.6, via_cost_mm=1.2, plane_layers=None, log=print):
+        """Defaults follow the board's stack: on 4+ layers In1 is the GND plane (vias reach it, tracks do not), the
+        other copper layers route, and vias go through every copper layer. A 4-layer board gets F/In2/B routing,
+        In1 plane, F/In1/In2/B vias, as before; a 6-layer board passes its own `layers` / `plane_layers`."""
+        import pcbgen
         self.b = b
-        self.layers = list(layers)
-        self.via_layers = list(via_layers or [pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu])
+        cu = pcbgen.copper_layers(b)
+        if plane_layers is None:
+            plane_layers = (pcbnew.In1_Cu,) if len(cu) >= 4 else ()
+        self.layers = list(layers) if layers is not None else [lay for lay in cu if lay not in plane_layers]
+        self.via_layers = list(via_layers or cu)
         self.g = grid
         self.margin = margin  # in grid cells
         self.via_cost = via_cost_mm / grid
@@ -824,7 +831,7 @@ def drc_uuids(path):
     return bad, len(d.get("unconnected_items", [])), open_nets
 
 
-def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_ripups=40):
+def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_ripups=40, router_kw=None):
     """Route every open connection of the board at `path` (in place). Returns the remaining unconnected count.
 
     Each round re-reads the board, routes every open connection it can without disturbing other nets, then checks
@@ -842,7 +849,7 @@ def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_
     _, remaining, open_nets = drc_uuids(path)
     for rnd in range(max_rounds):
         b = pcbnew.LoadBoard(path)
-        r = Router(b, grid=grid, margin=margin, log=log)
+        r = Router(b, grid=grid, margin=margin, log=log, **(router_kw or {}))
         r.rip_history = rip_history
         todo = sorted(r.open_connections(skip=skip, only=open_nets), key=lambda t: _dist(t[1], t[2]))
         if not todo:

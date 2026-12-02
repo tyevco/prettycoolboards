@@ -6,8 +6,10 @@ Footprints are linked to their schematic symbols (KIID paths), so
 
 from __future__ import annotations
 
+import json
 import math
 import os
+import re
 import subprocess
 
 import pcbnew
@@ -22,6 +24,18 @@ FP_DIR = os.environ.get("KICAD10_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
 
 def vec(x, y):
     return pcbnew.VECTOR2I(MM(x), MM(y))
+
+
+def cu_layer_names(n):
+    """Copper layer names of an n-layer board in stack order: F.Cu, In1.Cu .. In(n-2).Cu, B.Cu."""
+    if n < 2:
+        raise ValueError(f"a board has at least 2 copper layers, not {n}")
+    return ["F.Cu"] + [f"In{i}.Cu" for i in range(1, n - 1)] + ["B.Cu"]
+
+
+def copper_layers(b):
+    """The board's copper layer IDs in stack order (top to bottom)."""
+    return [b.GetLayerID(name) for name in cu_layer_names(b.GetCopperLayerCount())]
 
 
 def load_netlist(path):
@@ -123,13 +137,23 @@ class BoardBuilder:
         nc.SetViaDrill(MM(via_drill))
         return ds
 
-    def netclass(self, name, nets, track, clearance=0.15, via=0.6, via_drill=0.3):
+    def netclass(self, name, nets, track, clearance=0.15, via=0.6, via_drill=0.3, dp_width=None, dp_gap=None,
+                 dp_via_gap=None):
+        """A net class with its pattern assignments. A differential-pair class also gives `dp_width` / `dp_gap`
+        (and `dp_via_gap`): KiCad treats nets named `<base>_P` / `<base>_N` (or `+` / `-`) as a pair and checks the
+        pair rules on them. KiCad 10 keeps classes in the project file: see write_project_netclasses()."""
         ns = self.board.GetDesignSettings().m_NetSettings
         nc = pcbnew.NETCLASS(name)
         nc.SetTrackWidth(MM(track))
         nc.SetClearance(MM(clearance))
         nc.SetViaDiameter(MM(via))
         nc.SetViaDrill(MM(via_drill))
+        if dp_width is not None:
+            nc.SetDiffPairWidth(MM(dp_width))
+        if dp_gap is not None:
+            nc.SetDiffPairGap(MM(dp_gap))
+        if dp_via_gap is not None:
+            nc.SetDiffPairViaGap(MM(dp_via_gap))
         ns.SetNetclass(name, nc)
         for n in nets:
             ns.SetNetclassPatternAssignment(n, name)
@@ -363,6 +387,110 @@ class BoardBuilder:
 UUID_NAMESPACE = "dial-me-spinner"
 
 
+def sexpr_end(s, i):
+    """Index just past the s-expression that opens at s[i]."""
+    depth = 0
+    for k in range(i, len(s)):
+        if s[k] == "(":
+            depth += 1
+        elif s[k] == ")":
+            depth -= 1
+            if not depth:
+                return k + 1
+    raise ValueError("unbalanced s-expression")
+
+
+def stackup_sexpr(items, finish="ENIG", loss_tangent=0.02):
+    """The (stackup ...) block for `items`: (name, type, thickness mm | None, material | None, er | None), top to
+    bottom, as KiCad writes it in (setup). Dielectrics carry `loss_tangent`."""
+    out = ["\t\t(stackup"]
+    for name, typ, t, mat, er in items:
+        s = f'\t\t\t(layer "{name}"\n\t\t\t\t(type "{typ}")'
+        if t is not None:
+            s += f"\n\t\t\t\t(thickness {t:g})"
+        if mat is not None:
+            s += f'\n\t\t\t\t(material "{mat}")'
+        if er is not None:
+            s += f"\n\t\t\t\t(epsilon_r {er:g})"
+            if typ in ("prepreg", "core"):
+                s += f"\n\t\t\t\t(loss_tangent {loss_tangent:g})"
+        out.append(s + "\n\t\t\t)")
+    out.append(f'\t\t\t(copper_finish "{finish}")\n\t\t\t(dielectric_constraints no)\n\t\t)')
+    return "\n".join(out)
+
+
+def stackup_copper(items):
+    """The copper layer names of a stack-up list, top to bottom."""
+    return [name for name, typ, *_ in items if typ == "copper"]
+
+
+def apply_stackup(path, items, finish="ENIG", loss_tangent=0.02):
+    """Write the fab stack-up into the board file's (setup), replacing any stack there, and set the board thickness
+    to the stack's total. pcbnew keeps it through later loads and saves. The stack's copper layers must be the
+    board's. Returns the total thickness in mm."""
+    with open(path, encoding="utf-8") as f:
+        s = f.read()
+    want = stackup_copper(items)
+    have = re.findall(r'\(\d+ "([FB]\.Cu|In\d+\.Cu)" (?:signal|power|mixed|jumper)', s)
+    if have and sorted(want) != sorted(have):
+        raise ValueError(f"stack-up copper {want} does not match the board's copper layers {have}")
+    i = s.find("(setup")
+    if i < 0:
+        raise RuntimeError("no (setup) in " + path)
+    j = s.find("(stackup", i)
+    end = sexpr_end(s, i)
+    block = stackup_sexpr(items, finish, loss_tangent)
+    if 0 <= j < end:                                   # replace an existing one
+        s = s[:j].rstrip(" \t") + block.lstrip("\t") + s[sexpr_end(s, j):]
+    else:
+        nl = s.index("\n", i)
+        s = s[:nl + 1] + block + "\n" + s[nl + 1:]
+    total = sum(t for _, _, t, _, _ in items if t)
+    s = re.sub(r"\(general\s*\(thickness [0-9.]+\)", f"(general\n\t\t(thickness {total:g})", s, count=1)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(s)
+    return total
+
+
+def set_plane_layers(path, names):
+    """Mark inner copper layers (`names`, e.g. ["In1.Cu"]) as KiCad "power" layers in the board file, so the
+    Specctra export tells Freerouting they are planes and it keeps tracks off them."""
+    with open(path, encoding="utf-8") as f:
+        s = f.read()
+    for name in names:
+        esc = re.escape(name)
+        s, n = re.subn(r'\((\d+) "' + esc + r'" signal\)', r'(\1 "' + name + r'" power)', s)
+        if not n and f'"{name}" power' not in s:
+            raise RuntimeError(f"{name} layer entry not found: the plane would be routed as a signal layer")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(s)
+
+
+def write_project_netclasses(pro, spec):
+    """Put the net classes of `spec` into the project file (KiCad 10 keeps them there, and pcbnew's SaveBoard does
+    not write the project of a board built in memory), replacing the classes of those names and every net pattern.
+    `spec` rows: (name, nets, track, clearance, via, drill, dp), dp None or (width, gap[, via_gap])."""
+    with open(pro, encoding="utf-8") as f:
+        d = json.load(f)
+    ns = d.setdefault("net_settings", {})
+    classes = ns.setdefault("classes", [])
+    base = dict(next((c for c in classes if c.get("name") == "Default"), {}))
+    for name, nets_, track, c, via, drill, dp in spec:
+        e = next((x for x in classes if x.get("name") == name), None)
+        if e is None:
+            e = dict(base)
+            classes.append(e)
+        e.update({"name": name, "track_width": track, "clearance": c, "via_diameter": via, "via_drill": drill})
+        if dp:
+            e.update({"diff_pair_width": dp[0], "diff_pair_gap": dp[1]})
+            if len(dp) > 2 and dp[2] is not None:
+                e["diff_pair_via_gap"] = dp[2]
+    ns["netclass_patterns"] = [{"netclass": name, "pattern": n} for name, nets_, *_ in spec for n in sorted(nets_)]
+    with open(pro, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2)
+        f.write("\n")
+
+
 def unique_uuids(path):
     """Give every repeated UUID in a saved board a fresh one. Footprints copied from a library keep the library's
     pad and graphic UUIDs, so every 0402 shares its pad UUIDs with every other; KiCad's DRC report then resolves a
@@ -528,8 +656,7 @@ def remove_debris(b, tol=2000):
             p, net = v.GetStart(), v.GetNetCode()
             n = sum(1 for o in segs if o not in doomed and o.GetNetCode() == net and
                     ((o.GetStart() - p).EuclideanNorm() < tol or (o.GetEnd() - p).EuclideanNorm() < tol))
-            n += sum(1 for lay in (pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu)
-                     if b.IsLayerEnabled(lay) and _zone_has(b, net, lay, p))
+            n += sum(1 for lay in copper_layers(b) if _zone_has(b, net, lay, p))
             if n < 2:
                 doomed.append(v)
         if not doomed:
@@ -551,7 +678,7 @@ def dead_branch(b, seg, open_end, tol=2000):
     segs = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() == net]
     vias = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.GetNetCode() == net]
     pads = [pad for fp in b.GetFootprints() for pad in fp.Pads() if pad.GetNetCode() == net]
-    layers = [lay for lay in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu) if b.IsLayerEnabled(lay)]
+    layers = copper_layers(b)
     uid = lambda t: t.m_Uuid.AsString()     # (two proxies of one item are not the same Python object)
     chain, cur, used = [], seg, {uid(seg)}
     pt = seg.GetEnd() if (seg.GetStart() - open_end).EuclideanNorm() < tol else seg.GetStart()
@@ -587,7 +714,7 @@ def stitch_vias(b, net_name="GND", pitch=3.0, via=0.5, drill=0.25, clearance=0.2
     if net is None:
         return 0
     code = net.GetNetCode()
-    cu = [lay for lay in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu) if b.IsLayerEnabled(lay)]
+    cu = copper_layers(b)
     tracks = [t for t in b.GetTracks()]
     pads = [p for fp in b.GetFootprints() for p in fp.Pads()]
     holes = [p for p in pads if p.GetDrillSize().x > 0]
@@ -655,7 +782,7 @@ def fanout_vias(b, net_name="GND", pads=None, via=0.5, drill=0.25, track=0.25, c
     if net is None:
         return 0, []
     code = net.GetNetCode()
-    cu = [lay for lay in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu) if b.IsLayerEnabled(lay)]
+    cu = copper_layers(b)
     tracks = list(b.GetTracks())
     allpads = [pd for fp in b.GetFootprints() for pd in fp.Pads()]
     holes = [pd for pd in allpads if pd.GetDrillSize().x > 0]

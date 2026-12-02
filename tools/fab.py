@@ -21,7 +21,7 @@ def run(*args):
 def gerbers(pcb, outdir, layers=4):
     gdir = os.path.join(outdir, "gerbers")
     os.makedirs(gdir, exist_ok=True)
-    cu = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"] if layers == 4 else ["F.Cu", "B.Cu"]
+    cu = pcbgen.cu_layer_names(layers)
     lay = cu + ["F.Paste", "B.Paste", "F.Silkscreen", "B.Silkscreen", "F.Mask", "B.Mask", "Edge.Cuts"]
     run("kicad-cli", "pcb", "export", "gerbers", "--layers", ",".join(lay), "--subtract-soldermask",
         "--use-drill-file-origin", "-o", gdir + "/", pcb)
