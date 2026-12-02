@@ -31,6 +31,8 @@ from __future__ import annotations
 
 import heapq
 import math
+import os
+import re
 from dataclasses import dataclass
 
 import numpy as np
@@ -267,10 +269,18 @@ class PairRouter:
         occ, holes = self._occupancy(grid, {pn, nn})
         edge = self._edge_dist(grid)
         hd = ndimage.distance_transform_edt(~holes) * g
+        # room for this pair's deskew bumps is kept free along its way, but not near its ends, where no bump goes
+        # (bump_margin): there the pair fans out of pins at their own pitch, beside its neighbours
+        yy, xx = np.mgrid[0:grid.ny, 0:grid.nx]
+        px, py = grid.x0 + xx * g, grid.y0 + yy * g
+        near_end = np.zeros((grid.ny, grid.nx), bool)
+        for h in (a, z):
+            near_end |= np.hypot(px - h.pt[0], py - h.pt[1]) < self.bump_margin
         free = []
         for lay in self.layers:
             lid = self.b.GetLayerID(lay)
-            hw = pairroute.per_layer(width, lay) + pairroute.per_layer(gap, lay) / 2 + self.bump
+            hw = pairroute.per_layer(width, lay) + pairroute.per_layer(gap, lay) / 2
+            hw = np.where(near_end, hw, hw + self.bump)
             dist = ndimage.distance_transform_edt(~occ[lid]) * g
             free.append((dist >= hw + self.clr + 0.5 * g) & (hd >= hw + self.hole_clr + 0.5 * g) &
                         (edge >= hw + self.edge_clr))
@@ -292,9 +302,33 @@ class PairRouter:
         self._why = "no way through"
         path = self._astar(grid, free, vfree, (ka, sa[1], sa[0], da), (kz, sz[1], sz[0], dz, need))
         if path is None:
+            if os.environ.get("PAIRGRID_DUMP"):
+                self._dump(os.environ["PAIRGRID_DUMP"], name, grid, free, vfree, a, z)
             raise RouteError(f"{name}: no path from {a.name or a.pt} to {z.name or z.pt} ({self._why})")
         parts, twists = self._polyline(grid, path, a, z)
         return self._draw(pn, nn, parts, twists, a, z, width, gap, name, locked, extra, allow_left)
+
+    def _dump(self, out_dir, name, grid, free, vfree, a, z):
+        """Debug picture of a failed search (PAIRGRID_DUMP=dir): per layer, where the pair's centreline may go
+        (white), where a via may also go (light blue), and the two heads (green = a, red = z)."""
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        os.makedirs(out_dir, exist_ok=True)
+        fig, axes = plt.subplots(1, len(free), figsize=(7 * len(free), 7))
+        ext = (grid.x0, grid.x0 + grid.nx * grid.g, grid.y0 + grid.ny * grid.g, grid.y0)
+        for ax, lay, f in zip(np.atleast_1d(axes), self.layers, free):
+            img = np.zeros(f.shape + (3,))
+            img[f] = (1, 1, 1)
+            img[f & vfree] = (0.75, 0.88, 1)
+            ax.imshow(img, extent=ext, interpolation="nearest")
+            for h, c in ((a, "g"), (z, "r")):
+                ax.plot(*h.pt, "o", color=c)
+                dx, dy = DIRS[h.heading]
+                ax.arrow(h.pt[0], h.pt[1], dx, dy, color=c, width=0.05)
+            ax.set_title(f"{name} {lay}")
+        fig.savefig(os.path.join(out_dir, f"{re.sub(r'[^A-Za-z0-9_]', '_', name)}.png"), dpi=110)
+        plt.close(fig)
 
     def _draw(self, pn, nn, parts, twists, a, z, width, gap, name, locked, extra=0.0, allow_left=False):
         """Draw the centreline pieces (P/N roles swapped after each twist) and the twist blocks between them. The

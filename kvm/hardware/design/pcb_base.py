@@ -71,8 +71,8 @@ def fixed_parts():
         f[f"D5{n}2"] = (x + 3.5, 63.0, 270)
         f[f"D5{n}1"] = (x + 3.5, 57.5, 90)
         if n in CAPS_WEST:
-            f[f"C5{n}2"] = (x + 0.6, 53.0, 0)
-            f[f"C5{n}3"] = (x + 0.6, 54.0, 0)
+            f[f"C5{n}2"] = (x + 0.6, 54.0, 0)
+            f[f"C5{n}3"] = (x + 0.6, 53.0, 0)
         else:
             f[f"C5{n}2"] = (x + 2.25, 54.0, 90)
             f[f"C5{n}3"] = (x + 3.25, 54.0, 90)
@@ -81,9 +81,13 @@ def fixed_parts():
 
 # Port 4 leaves the hub west of its column with TX the westmost of its three pairs, so TX would have to cross SSRX
 # and D to reach caps facing north; its caps lie across, hub side west, and TX comes in from the west under the
-# others (the mirror image of port 1, whose TX turns inside)
+# others (the mirror image of port 1, whose TX turns inside). P (C5n2) is the south cap: TX then turns right into
+# the ESD with P on the west, on pin 10, with no twist.
 CAPS_WEST = (4,)
-PORT_ORDER = {1: (0, 1, 2), 2: (2, 0, 1), 3: (2, 0, 1), 4: (2, 1, 0)}       # indices into (TX, SSRX, D)
+# ports whose USB 2 pair has no way out on F.Cu: on the hub's west side it sits between SuperSpeed pairs leaving side by
+# side, and port 4's is boxed in by its SSRX turning under it. It drops to In3 at its pins (drop_head).
+PORT_ORDER = {4: (1, 0, 2)}         # indices into (TX, SSRX, D): port 4's TX is the outer pair of its bundle's turn
+DROP_D = {2: 1.8, 3: 1.8, 4: 1.1}      # port -> vias this far out of the pins (port 4: inside its bundle's turn, above SSRX)
 
 
 FIXED = fixed_parts()
@@ -211,6 +215,10 @@ def place(board, kicad_dir):
 # --------------------------------------------------------------------------- the high-speed pairs
 GEOM = {cls: ({"F.Cu": L.PAIR_OUTER[cls][0], "In3.Cu": L.PAIR_IN3[cls][0]},
               {"F.Cu": L.PAIR_OUTER[cls][1], "In3.Cu": L.PAIR_IN3[cls][1]}) for cls in ("HDMI", "USB3", "USB2")}
+# P/N skew a chain may end with (mm). HDMI (6 Gb/s) and USB 3 (5 Gb/s) are matched to the router's grid; USB 2
+# runs at 480 Mb/s, where 1.5 mm (~10 ps) is a few percent of the pair's skew budget: what does not fit as bumps
+# on its short runs is left, and reported.
+SKEW_TOL = {"HDMI": 0.0, "USB3": 0.0, "USB2": 1.5}
 TMDS = ("D0", "D1", "D2", "CK")
 # the TPD4E05U06's flow-through pads per lane: (P in, N in) on the retimer side, (P out, N out) on the connector side
 ESD_HDMI = {"D2": (("1", "2"), ("10", "9")), "D1": (("4", "5"), ("7", "6")),
@@ -238,17 +246,16 @@ def chains():
                                   ("slot", "A", "SS_TX")]))
     out.append(("SS_RX", "USB3", [("slot", "B", "SS_RX"), ("ic", "U50", "SS_RX")]))
     out.append(("USB_D", "USB2", [("slot", "A", "USB_D"), ("ic", "U50", "USB_D")]))
-    # per port, the pair on the inside of the bundle's turn from the hub toward its column goes first: port 1 turns
-    # right (TX inside: TX, SSRX, D); ports 2, 3 and 4 turn left (D inside). Ports 2 and 3 then take TX, the outer
-    # pair, so it keeps its row out of the hub, and SSRX fills in between (D, TX, SSRX); port 4's TX comes in from
-    # the west under the others (D, SSRX, TX).
+    # per port TX, SSRX, then D: the USB 2 pair goes last, as it is the one that can drop to In3 (nearly empty
+    # there) anywhere; routed first, its vias by the hub's pins or by the ESD wall the SuperSpeed pairs in
     for n, (j, _x) in PORTS.items():
         tx, rx, d2 = f"DS{n}_SSTX", f"DS{n}_SSRX", f"DS{n}_D"
         port = [(tx, "USB3", [("ic", "U50", f"HUB_TX{n}"), ("caps", f"C5{n}2", f"C5{n}3", f"HUB_TX{n}", tx),
                               ("thru", f"D5{n}1", tx, ("10", "9"), ("1", "2")), ("ic", j, tx)]),
                 (rx, "USB3", [("ic", "U50", rx), ("thru", f"D5{n}1", rx, ("7", "6"), ("4", "5")), ("ic", j, rx)]),
-                (d2, "USB2", [("ic", "U50", d2), ("usblc6", j, f"D5{n}2", d2)])]
-        out += [port[i] for i in PORT_ORDER[n]]
+                (d2, "USB2", [("drop", "U50", d2, DROP_D[n]) if n in DROP_D else ("ic", "U50", d2),
+                              ("usblc6", j, f"D5{n}2", d2)])]
+        out += [port[i] for i in PORT_ORDER.get(n, (0, 1, 2))]
     # routing order: a retimer's CK input sits beyond its three data inputs from the slot's lane order (the link
     # carries D0 D1 D2 CK, the TMDS181 takes D2 D1 D0 CK), so each CK lane must cross the others: it goes first,
     # while there is room. SS_RX drops straight from the slot to the hub, beside the SS_TX lane: it also goes first.
@@ -344,6 +351,47 @@ def usblc6_head(b, fps, jref, dref, base, w, g):
     return pairgrid.Head("In3.Cu", (xc, yh), 6, not p_right, lens[0] - lens[1], f"{dref}.{base}")
 
 
+def drop_head(b, pp, pn, w, g, name, out=1.8):
+    """A pair dropped to In3 right at its pins: F.Cu stubs straight out of the package, 45 degrees apart to the via
+    pitch, vias `out` mm from the pads, and a neck to the pair pitch on In3; returns the In3 head pointing out. Used
+    for the USB 2 pairs between the hub's SuperSpeed pins, which have no room to fan out on F.Cu: built before
+    those pairs are routed, it leaves them a via cluster to go round instead of a wall of pins. No GND return via of
+    its own: at 480 Mb/s the GND stitching around the hub (In1 to In2) carries the return."""
+    import pairgrid
+    import pairroute
+    (xp, yp), (xn, yn) = pairgrid.pad_xy(pp), pairgrid.pad_xy(pn)
+    cx, cy = (xp + xn) / 2, (yp + yn) / 2
+    fc = pp.GetParentFootprint().GetPosition()
+    ox, oy = cx - pcbnew.ToMM(fc.x), cy - pcbnew.ToMM(fc.y)
+    u = (math.copysign(1, ox), 0.0) if abs(ox) > abs(oy) else (0.0, math.copysign(1, oy))   # out of the package
+    left = (u[1], -u[0])                                # left of heading u (y down)
+    wf, wi, gi = w["F.Cu"], w["In3.Cu"], g["In3.Cu"]
+    lat_v = (L.VIA + L.CLR) / 2 + 0.05                  # via centres either side of the pair's axis
+    d = (wi + gi) / 2
+
+    def at(along, lat):
+        return (cx + u[0] * along + left[0] * lat, cy + u[1] * along + left[1] * lat)
+    lens, p_left = [], None
+    for pad, (x, y) in ((pp, (xp, yp)), (pn, (xn, yn))):
+        lat0 = (x - cx) * left[0] + (y - cy) * left[1]
+        s = math.copysign(1, lat0)
+        if pad is pp:
+            p_left = s > 0
+        a0 = 0.6                                        # out of the pad first
+        a1 = out - 0.0
+        f_pts = [(x, y), at(a0, lat0), at(a0 + abs(lat_v - abs(lat0)), s * lat_v), at(a1, s * lat_v)]
+        f_pts = pairroute._dedupe(f_pts, 1e-6)
+        for q, r in zip(f_pts, f_pts[1:]):
+            pairroute._track(b, pad.GetNet(), "F.Cu", q, r, wf, True)
+        pairroute._via(b, pad.GetNet(), f_pts[-1], L.VIA, L.DRILL, True)
+        i_pts = [f_pts[-1], at(a1 + (lat_v - d), s * d), at(a1 + (lat_v - d) + 0.3, s * d)]
+        for q, r in zip(i_pts, i_pts[1:]):
+            pairroute._track(b, pad.GetNet(), "In3.Cu", q, r, wi, True)
+        lens.append(pairroute.length(f_pts) + pairroute.length(i_pts))
+    return pairgrid.Head("In3.Cu", at(out + (lat_v - d) + 0.3, 0.0), pairgrid.dir_index(u), p_left,
+                         lens[0] - lens[1], name)
+
+
 # temporary keepouts while some chains are routed: (polygon on the board, keep out tracks too, or only vias).
 # Head 1's lanes leave the slot on In3 and run south-west under head 2's lanes to U110. Head 2's lanes keep out of
 # the triangle between the slot and U110's inputs, and change layer only below the diagonal band head 1 crosses
@@ -352,8 +400,10 @@ STEER = {"H2_": [([(83.0, 8.0), (98.5, 8.0), (98.5, 31.0), (83.0, 31.0)], True),
                  ([(98.5, 8.0), (116.0, 8.0), (116.0, 14.0), (98.5, 31.0)], False),
                  # and none in front of U210's inputs, where a lane's vias would block its neighbours' way in
                  ([(66.0, 30.0), (73.0, 30.0), (73.0, 41.0), (66.0, 41.0)], False)],
-         # the downstream ports' pairs change layer away from the hub's pin rows, not in their way out
-         "DS": [([(95.0, 38.0), (124.0, 38.0), (124.0, 55.5), (95.0, 55.5)], False)]}
+         # port 4's SSRX (routed before its TX, the outer pair) keeps out of TX's caps and their short way into the
+         # ESD's pins 10 / 9: it runs east above the caps and comes down to pins 7 / 6 beyond them
+         "DS4_SSRX": [([(PORTS[4][1] - 0.6, 52.3), (PORTS[4][1] + 3.3, 52.3), (PORTS[4][1] + 3.3, 56.7),
+                        (PORTS[4][1] - 0.6, 56.7)], True)]}
 
 
 def route_pairs(bb, board):
@@ -380,6 +430,14 @@ def route_pairs(bb, board):
     def esc(pp, pn, lay, w, g, name, **kw):
         return pairgrid.escape(b, pp, pn, lay, w[lay], g[lay], name=name, **kw)
 
+    # the hub ends of the USB 2 pairs drop to In3 at their pins before anything else is routed near them
+    drops = {}
+    for _name, cls, ends in chains():
+        for e in ends:
+            if e[0] == "drop":
+                w, g = GEOM[cls]
+                pp, pn = pads_on(e[1], e[2])
+                drops[e[1:3]] = drop_head(b, pp, pn, w, g, f"{e[1]}.{e[2]}", out=e[3])
     steer = []
     for name, cls, ends in chains():
         for z in steer:
@@ -406,6 +464,8 @@ def route_pairs(bb, board):
                         kw["out"] = e[4]
                     pp, pn = pads_on(e[1], e[2])
                     heads.append([(esc(pp, pn, "F.Cu", w, g, f"{e[1]}.{e[2]}", **kw), e[2])])
+                elif kind == "drop":
+                    heads.append([(drops[e[1:3]], e[2])])
                 elif kind == "usblc6":
                     heads.append([(usblc6_head(b, fps, e[1], e[2], e[3], w, g), e[3])])
                 elif kind == "caps":
@@ -435,9 +495,13 @@ def route_pairs(bb, board):
             for i, (_dist, k, a, z, base) in enumerate(hops):
                 last = i == len(hops) - 1
                 plan = pr.route(base + "_P", base + "_N", a, z, w, g, name=f"{name}#{k}", extra=carry,
-                                allow_left=not last)
+                                allow_left=not last or SKEW_TOL[cls] > 0)
                 carry = plan["skew"]
                 results.append((name, cls, plan))
+            if abs(carry) > max(SKEW_TOL[cls], 0.05):
+                raise ValueError(f"{carry:+.3f} mm of skew left, over the {SKEW_TOL[cls]} mm allowed for {cls}")
+            if abs(carry) > 0.05:
+                print(f"[{board}] {name}: {carry:+.3f} mm of skew left ({cls} allows {SKEW_TOL[cls]} mm)")
         except (pairgrid.RouteError, ValueError) as ex:
             failed.append(name)
             print(f"[{board}] PAIR FAILED: {name}: {ex}")
@@ -452,7 +516,7 @@ def netclass_spec(b):
     cls_of = {}
     for _name, cls, ends in chains():
         for e in ends:
-            for base in e[2:] if e[0] in ("slot", "ic", "thru") else e[3:]:
+            for base in e[2:] if e[0] in ("slot", "ic", "thru", "drop") else e[3:]:
                 if isinstance(base, str):
                     cls_of[base] = cls
     spec = []
@@ -471,7 +535,8 @@ def build(board, kicad_dir, route=True):
     bb, comps, nets_ = place(board, kicad_dir)
     results, failed = route_pairs(bb, board)
     twists = sum(len(p["twists"]) for _, _, p in results)
-    print(f"[{board}] pairs: {len(results)} routed ({twists} twists), {len(failed)} failed")
+    done = {n for n, _, _ in results} - set(failed)
+    print(f"[{board}] pairs: {len(done)} routed in {len(results)} hops ({twists} twists), {len(failed)} failed")
     L.write_project(out, netclass_spec(bb.board))
     bb.save(out, fill=False)
     pcbgen.apply_stackup(out, L.STACKUP)
