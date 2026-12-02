@@ -466,10 +466,30 @@ def set_plane_layers(path, names):
         f.write(s)
 
 
+KICAD_PRO_TEMPLATE = "/usr/share/kicad/template/kicad.kicad_pro"
+
+
+def write_project_rules(pro, **rules):
+    """Merge board design rules (the keys of the project's board.design_settings.rules, e.g. min_track_width=0.1,
+    min_clearance=0.1, min_via_diameter=0.4, min_through_hole_diameter=0.2) into the project file. KiCad 10's DRC
+    reads them from the .kicad_pro, not the board. A missing project file starts from KiCad's template."""
+    src = pro if os.path.exists(pro) else KICAD_PRO_TEMPLATE
+    with open(src, encoding="utf-8") as f:
+        d = json.load(f)
+    if src != pro:
+        d.setdefault("meta", {})["filename"] = os.path.basename(pro)
+    r = d.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {})
+    r.update(rules)
+    with open(pro, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2)
+        f.write("\n")
+
+
 def write_project_netclasses(pro, spec):
     """Put the net classes of `spec` into the project file (KiCad 10 keeps them there, and pcbnew's SaveBoard does
     not write the project of a board built in memory), replacing the classes of those names and every net pattern.
-    `spec` rows: (name, nets, track, clearance, via, drill, dp), dp None or (width, gap[, via_gap])."""
+    `spec` rows: (name, nets, track, clearance, via, drill, dp), dp None or (width, gap[, via_gap]). A row named
+    "Default" sets the default class (its nets are ignored)."""
     with open(pro, encoding="utf-8") as f:
         d = json.load(f)
     ns = d.setdefault("net_settings", {})
@@ -485,7 +505,8 @@ def write_project_netclasses(pro, spec):
             e.update({"diff_pair_width": dp[0], "diff_pair_gap": dp[1]})
             if len(dp) > 2 and dp[2] is not None:
                 e["diff_pair_via_gap"] = dp[2]
-    ns["netclass_patterns"] = [{"netclass": name, "pattern": n} for name, nets_, *_ in spec for n in sorted(nets_)]
+    ns["netclass_patterns"] = [{"netclass": name, "pattern": n} for name, nets_, *_ in spec if name != "Default"
+                               for n in sorted(nets_)]
     with open(pro, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2)
         f.write("\n")
