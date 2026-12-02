@@ -1,0 +1,52 @@
+ERC report (2026-12-01T22:37:27, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[footprint_link_issues]: Footprint 'PCIe_x8_Vertical_THT_P1.0mm' not found in library 'kvm'
+    ; warning
+    @(45.72 mm, 57.15 mm): Symbol J70 [KVM_LINK_SLOT]
+[footprint_link_issues]: Footprint 'PCIe_x8_Vertical_THT_P1.0mm' not found in library 'kvm'
+    ; warning
+    @(177.80 mm, 54.61 mm): Symbol J71 [KVM_LINK_SLOT]
+[footprint_link_issues]: Footprint 'USB3_B_Receptacle_Horizontal' not found in library 'kvm'
+    ; warning
+    @(34.29 mm, 69.85 mm): Symbol J51 [USB3_B]
+[footprint_link_issues]: Footprint 'USB3_B_Receptacle_Horizontal' not found in library 'kvm'
+    ; warning
+    @(68.58 mm, 158.75 mm): Symbol J52 [USB3_B]
+
+***** Sheet /Power: VLINK -> 3V3 -> 1V2/
+
+***** Sheet /Controller: STM32G0B1/
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(137.16 mm, 132.08 mm): Symbol U80 Pin 42 [PB3, Bidirectional, Line]
+    @(317.50 mm, 27.94 mm): Symbol #FLG31 Pin 1 [Power output, Line]
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(137.16 mm, 134.62 mm): Symbol U80 Pin 43 [PB4, Bidirectional, Line]
+    @(317.50 mm, 39.37 mm): Symbol #FLG32 Pin 1 [Power output, Line]
+
+***** Sheet /Video head 1: 2 host HDMI inputs, select tree, retimer/
+
+***** Sheet /Video head 2: 2 host HDMI inputs, select tree, retimer (variant 2H)/
+
+***** Sheet /EDID emulation: EEPROM and DDC gate per host port/
+
+***** Sheet /USB: host USB-B ports, select trees, redriver/
+[pin_to_pin]: Pins of type Power output and Power output are connected
+    ; error
+    @(34.29 mm, 87.63 mm): Symbol J51 Pin 4 [GND, Power output, Line]
+    @(68.58 mm, 176.53 mm): Symbol J52 Pin 4 [GND, Power output, Line]
+
+***** Sheet /Front panel: a button and an LED per host port/
+
+***** Sheet /Link: upstream and downstream slots/
+
+ ** ERC messages: 7  Errors 1  Warnings 6
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

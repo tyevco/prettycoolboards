@@ -105,11 +105,12 @@ export default withMermaid(defineConfig({
       ],
       '/kvm/': [
         {
-          text: 'PrettyCool KVM (concept)',
+          text: 'PrettyCool KVM (schematics)',
           items: [
             { text: 'Overview', link: '/kvm/' },
             { text: 'Concept and architecture', link: '/kvm/docs/concept' },
             { text: 'Research', link: '/kvm/docs/research' },
+            { text: 'Specification (rev A)', link: '/kvm/hardware/design/SPEC' },
           ],
         },
       ],

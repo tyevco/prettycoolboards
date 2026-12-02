@@ -3,10 +3,10 @@
 A planned modular KVM designed as code. One console (one or two monitors, a keyboard, a mouse and any USB 3
 devices) switches between up to 16 computers. You grow it by plugging in more host modules.
 
-> **Status (2026-12-01): concept.** Nothing is designed, built or measured. This folder holds the owner's decisions
-> of 2026-12-01, the architecture and the desk research behind it. There are no schematics, boards or firmware yet.
-> Every part, figure and loss number on these pages is a candidate or an estimate from datasheets, to be checked
-> when the rev A boards are designed and measured.
+> **Status (2026-12-01): schematics.** The rev A schematics of the five boards are generated and pass the wiring
+> check and ERC ([hardware/design/SPEC.md](hardware/design/SPEC.md)). Nothing is laid out, built or measured, and
+> there is no firmware yet. Every figure and loss number on these pages comes from datasheets or is an estimate, to
+> be checked when the boards are laid out and measured.
 
 ## The idea in one table
 
@@ -76,5 +76,6 @@ one of its own hosts or passes the next module's signal through, and re-times th
 
 | Document | Contents |
 |---|---|
+| [hardware/design/SPEC.md](hardware/design/SPEC.md) | The rev A specification of record: boards, power tree and budget, the link pinout, the video and USB paths, EDID/HPD, control and enumeration. The schematics are generated from `hardware/design/` (`build.py`, `nets.py`, `sheets/`) into `hardware/kicad/` |
 | [docs/concept.md](docs/concept.md) | The architecture: the chain, the video and USB paths, EDID and HPD, control, power, the bridge, the boards. The alternatives considered, the signal-integrity budget, the risks and the rev A plan |
 | [docs/research.md](docs/research.md) | Prior art, the candidate parts and what their public datasheets say, why the integrated HDMI switch chips were not picked, sources |

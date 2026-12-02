@@ -1,0 +1,41 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "rules": {},
+      "track_widths": [],
+      "via_dimensions": []
+    }
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "prettycool-kvm-bridge-hop.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "pcbnew": {
+    "page_layout_descr_file": ""
+  },
+  "sheets": [
+    [
+      "bde1a8dd-aa4e-55f6-a717-1b4253c03024",
+      "Root"
+    ],
+    [
+      "09177c5c-5026-5e99-abb5-9aba9b349968",
+      "Bridge: two gold-finger tabs, straight through"
+    ]
+  ],
+  "text_variables": {}
+}

@@ -1,0 +1,69 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "rules": {},
+      "track_widths": [],
+      "via_dimensions": []
+    }
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "prettycool-kvm-module4.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "pcbnew": {
+    "page_layout_descr_file": ""
+  },
+  "sheets": [
+    [
+      "bde1a8dd-aa4e-55f6-a717-1b4253c03024",
+      "Root"
+    ],
+    [
+      "d4d61826-8ca9-55b2-860d-e0ead275e7c3",
+      "Power: VLINK -> 3V3 -> 1V2"
+    ],
+    [
+      "f2251b4d-487e-5adb-9762-9932a255a9d5",
+      "Controller: STM32G0B1"
+    ],
+    [
+      "ad966cdd-5efd-5355-a7a5-bf146c4f544e",
+      "Video head 1: 4 host HDMI inputs, select tree, retimer"
+    ],
+    [
+      "02f24575-6b7a-57dd-b9b6-243682ee78d1",
+      "Video head 2: 4 host HDMI inputs, select tree, retimer (variant 2H)"
+    ],
+    [
+      "2a68da44-4b41-5aba-bef1-54361b41ae0b",
+      "EDID emulation: EEPROM and DDC gate per host port"
+    ],
+    [
+      "014c63b5-a3bf-5f5b-b53c-52b2f3688c96",
+      "USB: host USB-B ports, select trees, redriver"
+    ],
+    [
+      "65650a81-6154-5793-8acc-58dacbf422ec",
+      "Front panel: a button and an LED per host port"
+    ],
+    [
+      "c05b1a1f-574b-5bb4-9960-c70e3f944597",
+      "Link: upstream and downstream slots"
+    ]
+  ],
+  "text_variables": {}
+}

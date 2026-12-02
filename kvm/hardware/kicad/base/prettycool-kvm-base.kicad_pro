@@ -1,0 +1,61 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "rules": {},
+      "track_widths": [],
+      "via_dimensions": []
+    }
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "prettycool-kvm-base.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "pcbnew": {
+    "page_layout_descr_file": ""
+  },
+  "sheets": [
+    [
+      "bde1a8dd-aa4e-55f6-a717-1b4253c03024",
+      "Root"
+    ],
+    [
+      "d4d61826-8ca9-55b2-860d-e0ead275e7c3",
+      "Power: USB-C PD sink, VLINK switch, rails"
+    ],
+    [
+      "f2251b4d-487e-5adb-9762-9932a255a9d5",
+      "Controller: ESP32-S3, selector, remote jack"
+    ],
+    [
+      "ad966cdd-5efd-5355-a7a5-bf146c4f544e",
+      "Video head 1: retimer and monitor output"
+    ],
+    [
+      "02f24575-6b7a-57dd-b9b6-243682ee78d1",
+      "Video head 2: retimer and monitor output (variant 2H)"
+    ],
+    [
+      "014c63b5-a3bf-5f5b-b53c-52b2f3688c96",
+      "USB: VL817 hub, four downstream ports"
+    ],
+    [
+      "c05b1a1f-574b-5bb4-9960-c70e3f944597",
+      "Link: slot to module 1"
+    ]
+  ],
+  "text_variables": {}
+}

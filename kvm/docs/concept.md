@@ -219,18 +219,20 @@ flowchart LR
 | `+5V` | base buck | the hub's downstream ports (with current-limited switches), monitor HDMI pin 18 |
 | `+3V3`, core rails | local bucks on each board | MCUs, muxes, retimers, redrivers |
 
-A desk budget (every figure is an estimate, to be replaced by datasheet maxima in phase 2 and by measurement in rev A):
+The budget from datasheet maxima (phase 2, 2026-12-01; the schematics' figures, to be replaced by measurement in rev A,
+see [SPEC §3](../hardware/design/SPEC.md)):
 
-| Load | Estimate |
+| Load | Figure |
 |---|---|
-| Module, 2 heads (2 retimers, redriver, muxes, MCU, LEDs) | about 1.5 W |
-| 8 modules | about 12 W |
-| Base (2 retimers, hub, ESP32-S3) | about 2.5 W |
-| USB downstream ports, 4 × 0.9 A at 5 V | 18 W |
-| **Total, worst case** | **about 33 W**: a 45 W (20 V, 2.25 A) PD charger |
+| Module, 2 heads: 2 × TMDS181 at 0.92 W each, redriver, switches, MCU, LEDs | about 2.3 W (2.7 W from `VLINK`) |
+| 8 modules | about 22 W |
+| Base (2 retimers, hub, ESP32-S3, monitor +5V) | about 4 W |
+| USB downstream ports, 4 × 0.5 A at 5 V | 10 W |
+| **Total, worst case** | **about 38 W**: a **60 W (20 V, 3 A)** PD supply |
 
-At 20 V, 12 W for the chain is 0.6 A, so a few bridge contacts carry `VLINK` with margin. The real question is the
-per-contact rating of the chosen slot, which phase 2 checks.
+The first desk estimate (33 W, a 45 W supply) assumed 0.3 W retimers and 0.9 A ports. The TMDS181's maxima are three
+times that, and rev A offers 0.5 A per downstream port instead. At 20 V the chain's 22 W is 1.1 A, which the link's
+three `VLINK` contacts (about 1.1 A each) carry.
 
 ## 7. The link and the bridge
 

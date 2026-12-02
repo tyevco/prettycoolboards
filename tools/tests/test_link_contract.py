@@ -53,3 +53,6 @@ def test_pairs_adjacent():
     assert lc.check_pairs(EXP, adj) == []
     errs = lc.check_pairs({"A2": "X_P", "A5": "X_N", "A7": "Y_N"}, adj)
     assert any("not adjacent" in e for e in errs) and any("Y_N has no Y_P" in e for e in errs)
+    # an active-low signal named *_N is not a pair half once it is declared single-ended
+    assert lc.check_pairs({"A2": "X_P", "A3": "X_N", "A7": "INT_N"}, adj, single_ended=["INT_N"]) == []
+    assert lc.check_pairs({"A2": "X_P", "A3": "X_N", "A7": "INT_N"}, adj) == ["INT_N has no INT_P"]

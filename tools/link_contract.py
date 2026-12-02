@@ -74,9 +74,9 @@ def check(expected, instances, allow_nc=(), shared=()):
     return errs
 
 
-def check_pairs(expected, adjacent):
+def check_pairs(expected, adjacent, single_ended=()):
     """Every *_P net has its *_N, and `adjacent(pin_a, pin_b)` is true for their pins (side by side on the
-    connector)."""
+    connector). `single_ended`: nets that end in _N but are active-low signals, not pair halves (INT_N)."""
     errs = []
     by_net = {n: p for p, n in expected.items()}
     for net, pin in by_net.items():
@@ -89,19 +89,20 @@ def check_pairs(expected, adjacent):
         elif not adjacent(pin, by_net[mate]):
             errs.append(f"{net} ({pin}) and {mate} ({by_net[mate]}) are not adjacent")
     for net in by_net:
-        if net.endswith("_N") and net[:-2] + "_P" not in by_net:
+        if net.endswith("_N") and net[:-2] + "_P" not in by_net and net not in single_ended:
             errs.append(f"{net} has no {net[:-2]}_P")
     return errs
 
 
 def main(argv):
     """link_contract.py SPEC.py: SPEC defines EXPECTED {pin: net}, INSTANCES [(netlist, ref, prefix)], and
-    optionally ALLOW_NC, SHARED and ADJACENT(pin_a, pin_b). Paths are relative to the current directory."""
+    optionally ALLOW_NC, SHARED, ADJACENT(pin_a, pin_b) and SINGLE_ENDED. Paths are relative to the current
+    directory."""
     import runpy
     spec = runpy.run_path(argv[1])
     errs = check(spec["EXPECTED"], spec["INSTANCES"], spec.get("ALLOW_NC", ()), spec.get("SHARED", ()))
     if "ADJACENT" in spec:
-        errs += check_pairs(spec["EXPECTED"], spec["ADJACENT"])
+        errs += check_pairs(spec["EXPECTED"], spec["ADJACENT"], spec.get("SINGLE_ENDED", ()))
     for e in errs:
         print("LINK:", e)
     print(f"link contract: {len(spec['INSTANCES'])} connector instances, {len(errs)} errors")

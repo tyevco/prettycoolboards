@@ -1,0 +1,406 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "bde1a8dd-aa4e-55f6-a717-1b4253c03024")
+	(paper "A3")
+	(title_block
+		(title "PrettyCool KVM 4-port host module")
+		(date "2026-12-01")
+		(rev "A")
+		(company "PrettyCool Boards")
+	)
+	(lib_symbols)
+	(sheet
+		(at 25.4 40.64)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "d4d61826-8ca9-55b2-860d-e0ead275e7c3")
+		(property "Sheetname" "Power: VLINK -> 3V3 -> 1V2"
+			(at 25.4 39.9284 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 25.4 64.0846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 145.88 40.64)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "f2251b4d-487e-5adb-9762-9932a255a9d5")
+		(property "Sheetname" "Controller: STM32G0B1"
+			(at 145.88 39.9284 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 145.88 64.0846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 266.36 40.64)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "ad966cdd-5efd-5355-a7a5-bf146c4f544e")
+		(property "Sheetname" "Video head 1: 4 host HDMI inputs, select tree, retimer"
+			(at 266.36 39.9284 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "hdmi1.kicad_sch"
+			(at 266.36 64.0846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 86.36)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "02f24575-6b7a-57dd-b9b6-243682ee78d1")
+		(property "Sheetname" "Video head 2: 4 host HDMI inputs, select tree, retimer (variant 2H)"
+			(at 25.4 85.6484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "hdmi2.kicad_sch"
+			(at 25.4 109.8046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 145.88 86.36)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "2a68da44-4b41-5aba-bef1-54361b41ae0b")
+		(property "Sheetname" "EDID emulation: EEPROM and DDC gate per host port"
+			(at 145.88 85.6484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "edid.kicad_sch"
+			(at 145.88 109.8046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 266.36 86.36)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "014c63b5-a3bf-5f5b-b53c-52b2f3688c96")
+		(property "Sheetname" "USB: host USB-B ports, select trees, redriver"
+			(at 266.36 85.6484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "usb.kicad_sch"
+			(at 266.36 109.8046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 132.08)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "65650a81-6154-5793-8acc-58dacbf422ec")
+		(property "Sheetname" "Front panel: a button and an LED per host port"
+			(at 25.4 131.3684 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "ui.kicad_sch"
+			(at 25.4 155.5246 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 145.88 132.08)
+		(size 90 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c05b1a1f-574b-5bb4-9960-c70e3f944597")
+		(property "Sheetname" "Link: upstream and downstream slots"
+			(at 145.88 131.3684 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2.54 2.54)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "link.kicad_sch"
+			(at 145.88 155.5246 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "prettycool-kvm-module4"
+				(path "/bde1a8dd-aa4e-55f6-a717-1b4253c03024"
+					(page "9")
+				)
+			)
+		)
+	)
+	(text "PrettyCool KVM rev A -- generated by kvm/hardware/design/build.py from the sheet modules and nets.py. Do not hand-edit. The architecture of record is kvm/hardware/design/SPEC.md."
+		(exclude_from_sim no)
+		(at 25.4 182.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "2ccda9cd-da72-5b04-ad8f-91d0e642f30f")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)
