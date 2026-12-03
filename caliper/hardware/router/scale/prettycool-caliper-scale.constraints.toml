@@ -1,0 +1,22 @@
+# oxide-route sidecar written by tools/dsn_export.py: stack-up, layer-aware classes, pairs
+
+[board]
+min_trace_width_nm = 100000
+min_clearance_nm = 100000
+min_via_drill_nm = 200000
+
+[[stackup.layers]]
+name = "F.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "B.Cu"
+type = "signal"
+
+[net_classes."kicad_default"]
+trace_width_nm = 200000
+clearance_nm = 200000
+
+[net_classes."Ground"]
+trace_width_nm = 300000
+clearance_nm = 200000

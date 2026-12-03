@@ -1,0 +1,315 @@
+# oxide-route sidecar written by tools/dsn_export.py: stack-up, layer-aware classes, pairs
+
+[board]
+min_trace_width_nm = 100000
+min_clearance_nm = 100000
+min_via_drill_nm = 200000
+
+[[stackup.layers]]
+name = "F.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "In1.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "In2.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "In3.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "In4.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "B.Cu"
+type = "signal"
+
+[net_classes."kicad_default"]
+trace_width_nm = 120000
+clearance_nm = 150000
+
+[net_classes."Ground"]
+trace_width_nm = 300000
+clearance_nm = 150000
+
+[net_classes."HDMI"]
+trace_width_nm = 130000
+clearance_nm = 150000
+diff_pair_gap_nm = 180000
+  [net_classes."HDMI".layers."B.Cu"]
+  trace_width_nm = 130000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 180000
+  [net_classes."HDMI".layers."F.Cu"]
+  trace_width_nm = 130000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 180000
+  [net_classes."HDMI".layers."In3.Cu"]
+  trace_width_nm = 125000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 325000
+
+[net_classes."Power"]
+trace_width_nm = 1000000
+clearance_nm = 200000
+
+[net_classes."Supply"]
+trace_width_nm = 400000
+clearance_nm = 200000
+
+[net_classes."USB2"]
+trace_width_nm = 150000
+clearance_nm = 150000
+diff_pair_gap_nm = 150000
+  [net_classes."USB2".layers."B.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB2".layers."F.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB2".layers."In3.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 300000
+
+[net_classes."USB3"]
+trace_width_nm = 150000
+clearance_nm = 150000
+diff_pair_gap_nm = 150000
+  [net_classes."USB3".layers."B.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB3".layers."F.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB3".layers."In3.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 300000
+
+[[diff_pairs]]
+name = "DS1_D_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS1_D_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS1_D_N"
+net_class = "USB2"
+
+[[diff_pairs]]
+name = "DS1_SSRX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS1_SSRX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS1_SSRX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS1_SSTX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS1_SSTX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS1_SSTX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS2_D_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS2_D_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS2_D_N"
+net_class = "USB2"
+
+[[diff_pairs]]
+name = "DS2_SSRX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS2_SSRX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS2_SSRX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS2_SSTX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS2_SSTX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS2_SSTX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS3_D_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS3_D_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS3_D_N"
+net_class = "USB2"
+
+[[diff_pairs]]
+name = "DS3_SSRX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS3_SSRX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS3_SSRX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS3_SSTX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS3_SSTX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS3_SSTX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS4_D_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS4_D_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS4_D_N"
+net_class = "USB2"
+
+[[diff_pairs]]
+name = "DS4_SSRX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS4_SSRX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS4_SSRX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "DS4_SSTX_P"
+p_net = "/USB: VL817 hub, four downstream ports/DS4_SSTX_P"
+n_net = "/USB: VL817 hub, four downstream ports/DS4_SSTX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "HUB_TX0_P"
+p_net = "/USB: VL817 hub, four downstream ports/HUB_TX0_P"
+n_net = "/USB: VL817 hub, four downstream ports/HUB_TX0_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "HUB_TX1_P"
+p_net = "/USB: VL817 hub, four downstream ports/HUB_TX1_P"
+n_net = "/USB: VL817 hub, four downstream ports/HUB_TX1_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "HUB_TX2_P"
+p_net = "/USB: VL817 hub, four downstream ports/HUB_TX2_P"
+n_net = "/USB: VL817 hub, four downstream ports/HUB_TX2_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "HUB_TX3_P"
+p_net = "/USB: VL817 hub, four downstream ports/HUB_TX3_P"
+n_net = "/USB: VL817 hub, four downstream ports/HUB_TX3_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "HUB_TX4_P"
+p_net = "/USB: VL817 hub, four downstream ports/HUB_TX4_P"
+n_net = "/USB: VL817 hub, four downstream ports/HUB_TX4_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "MON1_CK_P"
+p_net = "/Video head 1: retimer and monitor output/MON1_CK_P"
+n_net = "/Video head 1: retimer and monitor output/MON1_CK_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON1_D0_P"
+p_net = "/Video head 1: retimer and monitor output/MON1_D0_P"
+n_net = "/Video head 1: retimer and monitor output/MON1_D0_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON1_D1_P"
+p_net = "/Video head 1: retimer and monitor output/MON1_D1_P"
+n_net = "/Video head 1: retimer and monitor output/MON1_D1_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON1_D2_P"
+p_net = "/Video head 1: retimer and monitor output/MON1_D2_P"
+n_net = "/Video head 1: retimer and monitor output/MON1_D2_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON2_CK_P"
+p_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_CK_P"
+n_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_CK_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON2_D0_P"
+p_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_D0_P"
+n_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_D0_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON2_D1_P"
+p_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_D1_P"
+n_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_D1_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "MON2_D2_P"
+p_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_D2_P"
+n_net = "/Video head 2: retimer and monitor output (variant 2H)/MON2_D2_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H1_CK_P"
+p_net = "H1_CK_P"
+n_net = "H1_CK_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H1_D0_P"
+p_net = "H1_D0_P"
+n_net = "H1_D0_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H1_D1_P"
+p_net = "H1_D1_P"
+n_net = "H1_D1_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H1_D2_P"
+p_net = "H1_D2_P"
+n_net = "H1_D2_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H2_CK_P"
+p_net = "H2_CK_P"
+n_net = "H2_CK_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H2_D0_P"
+p_net = "H2_D0_P"
+n_net = "H2_D0_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H2_D1_P"
+p_net = "H2_D1_P"
+n_net = "H2_D1_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "H2_D2_P"
+p_net = "H2_D2_P"
+n_net = "H2_D2_N"
+net_class = "HDMI"
+
+[[diff_pairs]]
+name = "SS_RX_P"
+p_net = "SS_RX_P"
+n_net = "SS_RX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "SS_TX_P"
+p_net = "SS_TX_P"
+n_net = "SS_TX_N"
+net_class = "USB3"
+
+[[diff_pairs]]
+name = "USB_D_P"
+p_net = "USB_D_P"
+n_net = "USB_D_N"
+net_class = "USB2"

@@ -1,0 +1,94 @@
+# oxide-route sidecar written by tools/dsn_export.py: stack-up, layer-aware classes, pairs
+
+[board]
+min_trace_width_nm = 100000
+min_clearance_nm = 100000
+min_via_drill_nm = 200000
+
+[[stackup.layers]]
+name = "F.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "In1.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "In2.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "In3.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "In4.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "B.Cu"
+type = "signal"
+
+[net_classes."kicad_default"]
+trace_width_nm = 120000
+clearance_nm = 150000
+
+[net_classes."Ground"]
+trace_width_nm = 300000
+clearance_nm = 150000
+
+[net_classes."HDMI"]
+trace_width_nm = 125000
+clearance_nm = 150000
+  [net_classes."HDMI".layers."B.Cu"]
+  trace_width_nm = 130000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 180000
+  [net_classes."HDMI".layers."F.Cu"]
+  trace_width_nm = 130000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 180000
+  [net_classes."HDMI".layers."In3.Cu"]
+  trace_width_nm = 125000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 325000
+
+[net_classes."Power"]
+trace_width_nm = 400000
+clearance_nm = 200000
+
+[net_classes."USB2"]
+trace_width_nm = 150000
+clearance_nm = 150000
+  [net_classes."USB2".layers."B.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB2".layers."F.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB2".layers."In3.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 300000
+
+[net_classes."USB3"]
+trace_width_nm = 150000
+clearance_nm = 150000
+  [net_classes."USB3".layers."B.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB3".layers."F.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 150000
+  [net_classes."USB3".layers."In3.Cu"]
+  trace_width_nm = 150000
+  clearance_nm = 150000
+  diff_pair_gap_nm = 300000

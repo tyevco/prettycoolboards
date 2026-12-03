@@ -3,8 +3,9 @@
     $PY tools/dsn_export.py BOARD.kicad_pcb OUTDIR [--pre-route] [--keep-zone NAME ...] [--drop NET ...]
                             [--plane LAYER=NET ...] [--margin-um N]
 
-writes OUTDIR/<name>.dsn, OUTDIR/<name>.constraints.toml and, with --pre-route, OUTDIR/<name>-preroute.kicad_pcb
-(+ .kicad_pro) that the DSN was made from, for importing a session back (pcbgen.import_ses).
+writes OUTDIR/<name>.dsn, OUTDIR/<name>.constraints.toml, OUTDIR/<name>-preroute.kicad_pcb (+ .kicad_pro) that the
+DSN was made from (for importing a session back, pcbgen.import_ses) and, with --pre-route, OUTDIR/<name>-reference.dsn:
+the routed board exported the same way, its wiring the known-good routing to compare a router's result against.
 
 * The DSN is freeroute.prepare's: every net in its project net class, the dropped nets' copper turned into keep-outs,
   per-class layer rules and split-plane keep-outs when given (boards pass what their own Freerouting step passes).
@@ -31,6 +32,17 @@ import freeroute  # noqa: E402
 
 PAIR_SUFFIXES = (("_P", "_N"), ("_DP", "_DN"), ("_DP", "_DM"), ("+", "-"))
 NM = 1_000_000          # nm per mm
+
+
+def _design_name(dsn):
+    """KiCad names the design after the absolute path it wrote: use the bare file name, so a committed DSN does not
+    depend on where it was generated."""
+    with open(dsn, encoding="utf-8") as f:
+        s = f.read()
+    first, rest = s.split("\n", 1)
+    name = freeroute.dsn_token(os.path.splitext(os.path.basename(dsn))[0])
+    with open(dsn, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"(pcb {name}\n" + rest if first.startswith("(pcb ") else s)
 
 
 def strip_to_preroute(src, dst, keep_zones=None):
@@ -125,22 +137,86 @@ def constraints_toml(pcb, planes=None, layer_rules=None, min_trace=None, min_cle
 
 
 def export(pcb, outdir, pre_route=False, keep_zones=None, drop_nets=(), planes=None, layer_rules=None,
-           margin_um=0, keepouts=(), class_layers=None, split_planes=None, log=print):
-    """Write <outdir>/<name>.dsn and <name>.constraints.toml (see the module docstring). Returns the DSN path."""
+           margin_um=0, keepouts=(), class_layers=None, split_planes=None, reference=None, log=print):
+    """Write <outdir>/<name>.dsn, <name>.constraints.toml and <name>-preroute.kicad_pcb (see the module docstring).
+    `reference`: a known-good routed board (with `pre_route`, `pcb` itself unless False is given): its DSN, made the
+    same way, goes to <name>-reference.dsn, whose wiring is the routing to compare a router's result against.
+    Returns {"dsn", "preroute", "reference" (or None)} paths."""
     os.makedirs(outdir, exist_ok=True)
     name = os.path.splitext(os.path.basename(pcb))[0]
-    src = pcb
+    src = os.path.join(outdir, name + "-preroute.kicad_pcb")
     if pre_route:
-        src = os.path.join(outdir, name + "-preroute.kicad_pcb")
         t, v, z = strip_to_preroute(pcb, src, keep_zones)
         log(f"{name}: pre-route state without {t} unlocked tracks, {v} vias, {z} pours")
+        reference = pcb if reference is None else reference
+    else:
+        shutil.copy(pcb, src)
+        shutil.copy(os.path.splitext(pcb)[0] + ".kicad_pro", os.path.splitext(src)[0] + ".kicad_pro")
+    kw = dict(drop_nets=drop_nets, margin_um=margin_um, keepouts=keepouts, class_layers=class_layers,
+              split_planes=split_planes)
     dsn = os.path.join(outdir, name + ".dsn")
-    counts = freeroute.prepare(src, dsn, drop_nets=drop_nets, margin_um=margin_um, keepouts=keepouts,
-                               class_layers=class_layers, split_planes=split_planes)
+    counts = freeroute.prepare(src, dsn, **kw)
+    _design_name(dsn)
     with open(os.path.join(outdir, name + ".constraints.toml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(constraints_toml(src, planes, layer_rules))
     log(f"{name}: {dsn} ({os.path.getsize(dsn)} bytes; classes {counts or 'as exported'})")
-    return dsn
+    ref = None
+    if reference:
+        ref = os.path.join(outdir, name + "-reference.dsn")
+        freeroute.prepare(reference, ref, **kw)
+        _design_name(ref)
+        log(f"{name}: reference routing {ref}")
+    return {"dsn": dsn, "preroute": src, "reference": ref, "reference_pcb": reference or None}
+
+
+def summary(pcb):
+    """Copper and DRC figures of a board, for a test project's README: tracks, length (mm), vias, KiCad DRC errors
+    and unconnected items (kicad-cli, errors only, no schematic parity)."""
+    import subprocess
+    import tempfile
+    b = pcbnew.LoadBoard(pcb)
+    tracks = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T]
+    vias = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    with tempfile.TemporaryDirectory() as d:
+        rep = os.path.join(d, "drc.json")
+        subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-error", "-o", rep, pcb],
+                       check=True, capture_output=True)
+        with open(rep, encoding="utf-8") as f:
+            r = json.load(f)
+    return {"tracks": len(tracks), "length_mm": round(sum(t.GetLength() for t in tracks) / NM),
+            "vias": len(vias), "drc_errors": len(r.get("violations", [])),
+            "unconnected": len(r.get("unconnected_items", []))}
+
+
+def write_index(outdir, project, entries, regenerate):
+    """<outdir>/README.md for a project's router test boards. `entries`: [(board, export() result or None, notes)];
+    the figures come from summary() of the pre-route board and of the reference (its source board)."""
+    rows, lines = [], []
+    for board, res, notes in entries:
+        if res is None:
+            rows.append(f"| `{board}` | – | – | {notes} |")
+            continue
+        pre = summary(res["preroute"])
+        ref = summary(res["reference_pcb"]) if res.get("reference_pcb") else None
+        fig = lambda s: (f"{s['tracks']} tracks, {s['length_mm']} mm, {s['vias']} vias; "
+                         f"{s['drc_errors']} DRC errors, {s['unconnected']} unconnected")
+        rows.append(f"| `{board}` | {fig(pre)} | {fig(ref) if ref else 'none yet'} | {notes} |")
+    lines += [f"# {project}: router test boards", "",
+              "Generated by `tools/dsn_export.py`; do not edit. Regenerate (WSL):", "", "```sh", regenerate, "```", "",
+              "Each folder is one board, ready for an autorouter:", "",
+              "* `<board>.dsn`: the board as the router gets it (unlocked copper and post-route pours removed; locked "
+              "pre-routes, kept zones and rule areas stay; every net in its project class).",
+              "* `<board>.constraints.toml`: oxide-route sidecar (stack-up and plane layers, layer-aware classes, "
+              "explicit pairs).",
+              "* `<board>-preroute.kicad_pcb` (+ `.kicad_pro`): the board the DSN was made from; import a `.ses` "
+              "into a copy of it (`pcbgen.import_ses`) and grade it with `kicad-cli pcb drc`.",
+              "* `<board>-reference.dsn`: the committed, routed board exported the same way: its `(wiring ...)` is "
+              "the known-good routing to compare against (the routed board itself is in `../kicad/<board>/`).", "",
+              "Figures are KiCad DRC errors only, without schematic parity. Unconnected items in the pre-route column "
+              "are the router's work; GND items in it are closed by the planes and pours after routing.", "",
+              "| Board | Pre-route | Reference routing | Notes |", "|---|---|---|---|"] + rows + [""]
+    with open(os.path.join(outdir, "README.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
 
 
 def main(argv=None):

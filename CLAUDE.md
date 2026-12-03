@@ -52,7 +52,8 @@ then look at the rendered PNGs.
 ## Conventions
 
 * **Do not hand-edit generated files**: `*/hardware/kicad/**` (`.kicad_sch`, `.kicad_pro`, `.net`, `lib/`,
-  `render/`, `.kicad_pcb`), `*/hardware/fab/**`, and the firmware's generated pin header. Change the Python
+  `render/`, `.kicad_pcb`), `*/hardware/fab/**`, `*/hardware/router/**` (router test boards from
+  `hardware/design/export_dsn.py`), and the firmware's generated pin header. Change the Python
   (sheet modules, `nets.py`, `layout.py`) and rebuild.
 * Commit generated outputs together with the source change that produced them.
 * **Improve the tooling as you go.** Do board work through the shared toolchain in `tools/`, and look for gaps in

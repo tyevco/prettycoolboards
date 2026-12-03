@@ -87,11 +87,15 @@ def test_export_preroute_and_sidecar(tmp_path):
     """The pre-route copy keeps the locked track and the GND_PLANE zone, loses the unlocked track and the pour; the
     DSN keeps GND (no drop) and lists the locked wire as fixed; the sidecar has In1 as the GND plane, a pair gap on
     USB only (not on Power or the default class, which KiCad gives one too) and D_P / D_N as an explicit pair. Also
+    writes the routed board's DSN as the reference routing. Also
     exercises the strip-then-export sequence in one process (BOARD.Remove there made the next LoadBoard fail)."""
     pcb = _routed_board(str(tmp_path / "t.kicad_pcb"))
     out = str(tmp_path / "out")
-    dsn = dsn_export.export(pcb, out, pre_route=True, keep_zones={"GND_PLANE"}, planes={"In1.Cu": "GND"},
+    res = dsn_export.export(pcb, out, pre_route=True, keep_zones={"GND_PLANE"}, planes={"In1.Cu": "GND"},
                             log=lambda m: None)
+    dsn = res["dsn"]
+    # the reference DSN is the routed board: it still has the autorouter's D_N wire
+    assert "(net D_N)" in open(res["reference"]).read().split("(wiring")[1]
     pre = pcbnew.LoadBoard(os.path.join(out, "t-preroute.kicad_pcb"))
     tracks = list(pre.GetTracks())
     assert [t.GetNetname() for t in tracks] == ["D_P"] and tracks[0].IsLocked()

@@ -1,0 +1,58 @@
+# oxide-route sidecar written by tools/dsn_export.py: stack-up, layer-aware classes, pairs
+
+[board]
+min_trace_width_nm = 100000
+min_clearance_nm = 100000
+min_via_drill_nm = 200000
+
+[[stackup.layers]]
+name = "F.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "In1.Cu"
+type = "plane"
+net = "GND"
+
+[[stackup.layers]]
+name = "In2.Cu"
+type = "signal"
+
+[[stackup.layers]]
+name = "B.Cu"
+type = "signal"
+
+[net_classes."Analog"]
+trace_width_nm = 150000
+clearance_nm = 200000
+
+[net_classes."kicad_default"]
+trace_width_nm = 120000
+clearance_nm = 100000
+
+[net_classes."Ground"]
+trace_width_nm = 300000
+clearance_nm = 100000
+
+[net_classes."Power"]
+trace_width_nm = 300000
+clearance_nm = 100000
+
+[net_classes."Rail3V3"]
+trace_width_nm = 200000
+clearance_nm = 100000
+
+[net_classes."Supply"]
+trace_width_nm = 200000
+clearance_nm = 100000
+
+[net_classes."USB"]
+trace_width_nm = 160000
+clearance_nm = 150000
+diff_pair_gap_nm = 160000
+
+[[diff_pairs]]
+name = "USB_DP"
+p_net = "USB_DP"
+n_net = "USB_DM"
+net_class = "USB"
