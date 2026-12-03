@@ -616,7 +616,7 @@ def route_rest(board, out, minutes):
     # the grid router's default on 6 layers keeps only In1 as a plane: give it this stack's routing and plane layers
     b = pcbnew.LoadBoard(out)
     kw = {"layers": [b.GetLayerID(x) for x in ROUTE_LAYERS], "plane_layers": tuple(b.GetLayerID(x) for x in PLANES)}
-    left = finish_route.finish(out, log=log, max_rounds=40, router_kw=kw)
+    left = finish_route.finish(out, log=log, max_rounds=40, router_kw=kw, stall_rounds=4)
     log(f"finish_route: {left} unconnected")
     b = pcbnew.LoadBoard(out)
     gnd = b.FindNet("GND")

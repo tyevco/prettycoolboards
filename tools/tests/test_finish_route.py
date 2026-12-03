@@ -64,3 +64,35 @@ def test_unconnected_by_net(tmp_path):
     b.Add(t)
     pcbnew.SaveBoard(path, b)
     assert finish_route.unconnected_by_net(path) == {}
+
+
+def test_stall_rounds_stops(tmp_path):
+    """Net A is routable on F.Cu; net B's second resistor is on the back and the router may use F.Cu only, so B can
+    never close. Round 1 routes A and is the best; with stall_rounds=0 nothing after it can beat it, and finish stops
+    there (with no stall limit it would go on into rip-up rounds)."""
+    import pcbgen
+    bb = pcbgen.BoardBuilder(copper_layers=2)
+    bb.polyline(pcbnew.Edge_Cuts, [(0, 0), (20, 0), (20, 20), (0, 20)])
+    b = bb.board
+    nets = {n: pcbnew.NETINFO_ITEM(b, n) for n in ("A", "B")}
+    for ni in nets.values():
+        b.Add(ni)
+    for ref, (x, y), net, back in (("R1", (3, 5), "A", False), ("R2", (17, 5), "A", False),
+                                   ("R3", (3, 15), "B", False), ("R4", (17, 15), "B", True)):
+        fp = bb.load_footprint("Resistor_SMD:R_0603_1608Metric")
+        fp.SetReference(ref)
+        fp.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+        b.Add(fp)
+        if back:
+            fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_TOP_BOTTOM if hasattr(pcbnew, "FLIP_DIRECTION_TOP_BOTTOM")
+                    else False)
+        for p in fp.Pads():
+            p.SetNet(nets[net])
+    path = str(tmp_path / "s.kicad_pcb")
+    pcbnew.SaveBoard(path, b)
+    lines = []
+    finish_route.finish(path, log=lines.append, max_rounds=10, stall_rounds=0,
+                        router_kw={"layers": [pcbnew.F_Cu], "plane_layers": ()})
+    rounds = {ln.split(":")[0] for ln in lines if ln.startswith("finish_route round")}
+    assert rounds == {"finish_route round 1"}, lines
+    assert any("no better result in 0 rounds" in ln for ln in lines), lines

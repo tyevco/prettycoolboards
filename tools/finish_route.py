@@ -859,13 +859,16 @@ def unconnected_by_net(path):
     return nets
 
 
-def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_ripups=40, router_kw=None):
+def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_ripups=40, router_kw=None,
+           stall_rounds=None):
     """Route every open connection of the board at `path` (in place). Returns the remaining unconnected count.
 
     Each round re-reads the board, routes every open connection it can without disturbing other nets, then checks
     the new copper with KiCad's DRC (zones refilled) and removes any connection DRC rejects; that net gets a wider
     grid margin next time. A round that routes nothing rips up: the first connection still without a path may
-    cross unlocked signal copper of other nets, which is removed and re-routed in the following rounds."""
+    cross unlocked signal copper of other nets, which is removed and re-routed in the following rounds.
+    `stall_rounds`: stop once that many rounds in a row brought no new best (a congested board can rip up and re-route
+    the same few nets for every remaining round, each round a full DRC); None keeps going to `max_rounds`."""
     import pcbgen
     pcbgen.unique_uuids(path)  # DRC reports resolve items by UUID
     net_margin = {}
@@ -934,8 +937,12 @@ def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_
             f"{', rip-up' if ripped else ''})")
         if best is None or remaining < best:
             best = remaining
+            best_round = rnd
             shutil.copyfile(path, path + ".best")
         if remaining == 0 or (not routed and not ripped and not rejected):
+            break
+        if stall_rounds is not None and rnd - best_round >= stall_rounds:
+            log(f"finish_route: no better result in {stall_rounds} rounds, stopping")
             break
     # a rip-up round can end worse than an earlier round: hand back the best board seen
     if best is not None and remaining > best and os.path.exists(path + ".best"):
