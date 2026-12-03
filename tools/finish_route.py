@@ -831,6 +831,34 @@ def drc_uuids(path):
     return bad, len(d.get("unconnected_items", [])), open_nets
 
 
+def unconnected_by_net(path):
+    """KiCad's unconnected items on the board at `path`, per net: {net: [(x, y) mm of each item's first end]}, from
+    its DRC (zones refilled on a copy, the board's own project rules). What an autorouter left open, and where: log
+    it after a routing step, or plot it."""
+    with tempfile.TemporaryDirectory() as td:
+        out = os.path.join(td, "drc.json")
+        tmp = os.path.join(td, os.path.basename(path))
+        b = pcbnew.LoadBoard(path)
+        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        pcbnew.SaveBoard(tmp, b)
+        pro = os.path.splitext(path)[0] + ".kicad_pro"
+        if os.path.exists(pro):
+            shutil.copyfile(pro, os.path.splitext(tmp)[0] + ".kicad_pro")
+        subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-error", "--units", "mm",
+                        "-o", out, tmp], capture_output=True, text=True)
+        d = json.load(open(out))
+    nets = {}
+    for u in d.get("unconnected_items", []):
+        items = u.get("items", [])
+        if not items:
+            continue
+        desc = items[0].get("description", "")
+        net = desc[desc.index("[") + 1:desc.index("]")] if "[" in desc and "]" in desc else "?"
+        pos = items[0].get("pos", {})
+        nets.setdefault(net, []).append((pos.get("x", 0.0), pos.get("y", 0.0)))
+    return nets
+
+
 def finish(path, log=print, grid=0.025, margin=0.6, skip=(), max_rounds=30, max_ripups=40, router_kw=None):
     """Route every open connection of the board at `path` (in place). Returns the remaining unconnected count.
 

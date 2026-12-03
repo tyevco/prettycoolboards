@@ -41,7 +41,7 @@ def build(d):
     cap(d, "C1", "10u/25V", "VBUS_PD", "GND")
 
     d.group("PD sink: CH224K, 20 V request (CFG1 open)", "", anchor="U1")
-    d.add("U1", "Interface_USB:CH224K", "CH224K", "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm",
+    d.add("U1", "Interface_USB:CH224K", "CH224K", "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm_ThermalVias",
           pins={"VDD": "PD_VDD", "CFG1": None, "CFG2": "GND", "CFG3": "GND", "DP": None, "DM": None,
                 "CC1": "PD_CC1", "CC2": "PD_CC2", "VBUS": "PD_VSNS", "PG": "PD_PG_N", "GND": "GND"},
           fields=PD_FIELDS)

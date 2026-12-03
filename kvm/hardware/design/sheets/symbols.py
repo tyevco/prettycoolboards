@@ -25,12 +25,12 @@ TUSB522P_DS = "https://www.ti.com/lit/ds/symlink/tusb522p.pdf"
 TS3USB221A_DS = "https://www.ti.com/lit/ds/symlink/ts3usb221a.pdf"
 VL817_DS = "https://www.lcsc.com/datasheet/C209756.pdf"
 
-TMDS181_FP = "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm"
-TS3DV642_FP = "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm"
+TMDS181_FP = "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias"
+TS3DV642_FP = "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias"
 HD3SS3212_FP = "Package_DFN_QFN:WQFN-20-1EP_2.5x4.5mm_P0.5mm_EP1x2.9mm"
-TUSB522P_FP = "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm"
+TUSB522P_FP = "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias"
 TS3USB221A_FP = "Package_DFN_QFN:Texas_UQFN-10_1.5x2mm_P0.5mm"
-VL817_FP = "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm"     # EP size to check in phase 3
+VL817_FP = "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm_ThermalVias"   # land pattern: phase 4 jlcplace check
 
 TMDS181_FIELDS = {"MPN": "TMDS181RGZR", "Manufacturer": "Texas Instruments", "LCSC": "C206189"}
 TS3DV642_FIELDS = {"MPN": "TS3DV642A0RUAR", "Manufacturer": "Texas Instruments", "LCSC": "C157482"}

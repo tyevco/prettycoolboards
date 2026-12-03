@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/mnt/c/source/tyevco/prettycoolboards/.claude/worktrees/kvm/kvm/hardware/kicad/base/prettycool-kvm-base.kicad_sch")
-		(date "2026-12-02T12:23:37")
+		(date "2026-12-02T18:15:08")
 		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -2970,7 +2970,7 @@
 		(comp
 			(ref "U1")
 			(value "CH224K")
-			(footprint "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm")
+			(footprint "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm_ThermalVias")
 			(datasheet "https://www.wch.cn/downloads/file/301.html")
 			(description "100W USB Type-C PD3.0/2.0, BC1.2 Sink Controller, SSOP-10")
 			(fields
@@ -2981,7 +2981,7 @@
 				(field
 					(name "LCSC") "C970725")
 				(field
-					(name "Footprint") "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm")
+					(name "Footprint") "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.wch.cn/downloads/file/301.html")
 				(field
@@ -6942,7 +6942,7 @@
 		(comp
 			(ref "U110")
 			(value "TMDS181")
-			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 			(description "HDMI 2.0 6 Gbps TMDS retimer with DDC repeater, I2C or pin-strap control, VQFN-48 (RGZ)")
 			(fields
@@ -6953,7 +6953,7 @@
 				(field
 					(name "LCSC") "C206189")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 				(field
@@ -8813,7 +8813,7 @@
 		(comp
 			(ref "U210")
 			(value "TMDS181")
-			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 			(description "HDMI 2.0 6 Gbps TMDS retimer with DDC repeater, I2C or pin-strap control, VQFN-48 (RGZ)")
 			(fields
@@ -8826,7 +8826,7 @@
 				(field
 					(name "Variants") "2H")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 				(field
@@ -12898,7 +12898,7 @@
 		(comp
 			(ref "U50")
 			(value "VL817-Q7")
-			(footprint "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm")
+			(footprint "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm_ThermalVias")
 			(datasheet "https://www.lcsc.com/datasheet/C209756.pdf")
 			(description "USB 3.1 Gen 1 4-port hub controller, internal 1.1 V buck and 3.3 V LDO, 25 MHz, QFN-76 9x9")
 			(fields
@@ -12909,7 +12909,7 @@
 				(field
 					(name "LCSC") "C209756")
 				(field
-					(name "Footprint") "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm")
+					(name "Footprint") "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.lcsc.com/datasheet/C209756.pdf")
 				(field
@@ -15922,7 +15922,7 @@
 				(field
 					(name "Value") "TMDS181")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 				(field
@@ -16187,7 +16187,7 @@
 				(field
 					(name "Value") "VL817-Q7")
 				(field
-					(name "Footprint") "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm")
+					(name "Footprint") "Package_DFN_QFN:QFN-76-1EP_9x9mm_P0.4mm_EP5.81x6.31mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.lcsc.com/datasheet/C209756.pdf")
 				(field

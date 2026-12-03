@@ -18,6 +18,8 @@ hand-edit them: change the Python and rebuild.
 | `drugen.py` | Writes KiCad custom rules (`<project>.kicad_dru`) for what net classes cannot carry: skew inside each differential pair, skew across a matched group, length windows, pair gap and width, uncoupled length, class clearance. KiCad's DRC enforces them |
 | `pairroute.py` | Draws a differential pair from one centreline as locked copper: both tracks at the class gap, via pairs and GND return vias at layer changes, a serpentine for length matching, deskew bumps, a GND via fence. Width and gap may differ per layer |
 | `pairgrid.py` | Routes differential pairs around what is already on the board: fan-out stubs from a P and an N pad to a pair head (`escape()`), then an A* search on a grid for the pair's centreline (45-degree turns, a minimum straight run, via pairs with GND return vias where a clear disc allows), drawn with `pairroute`. When the two ends disagree on polarity, which no rotation fixes, the path takes one twist: a layer change on which P and N cross |
+| `pairreport.py` | Measures the pairs of a routed board: P / N length and skew, length per layer, the coupled gap per layer (the edge spacing of parallel P / N runs in any direction) and the uncoupled length (sampled along both nets: escapes, flow-through parts, twists, deskew bumps). `check()` flags a gap off its layer's target, uncoupled length over the class budget, a skew over the class limit (summed over a chain through AC caps); `reference_gaps()` finds pair copper with no GND plane beside it; `write_md()` writes `<project>-pairs.md`, `dru_rules()` the per-pair `drugen` rules |
+| `freeroute.py` | Freerouting for boards with solid inner planes: the plane nets leave the DSN (their copper becomes keep-outs, their pads reach the planes through vias placed first), a class can be kept to some layers (`class_layers`), every net goes in its project net class, supply islands on a split plane are reached through vias (`split_planes`), clearances get a margin, extra keep-outs; time budget and kill timeout |
 | `link_contract.py` | Checks that a connector shared by several boards (a board-to-board link) carries the same net on the same pin in every board's netlist, with renamed slots, allowed no-connects and adjacent `_P`/`_N` pins |
 | `fpgen.py` | Builds footprints for parts missing from the KiCad libraries: SMD/THT pads, exposed pads with paste windows and tented thermal vias, card-edge gold fingers |
 | `jlcplace_gate.py` | The release gate around [jlcplace](https://github.com/tyevco/jlcplace): `jlcplace cpl` writes the JLCPCB CPL, `jlcplace check` simulates JLC's placement of every row with JLC's own EasyEDA footprints over the Gerbers, and the release refuses on any red row. Also turns the yellow rows and the preview checklist into ORDER-NOTES lines. Replaces the former `jlc_cpl.py` (see below) |
@@ -123,7 +125,8 @@ What changed between KiCad 9 and 10 for this toolchain:
 ## High-speed boards
 
 Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests/test_stackup.py`,
-`test_drugen.py`, `test_pairroute.py`, `test_pairgrid.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
+`test_drugen.py`, `test_pairroute.py`, `test_pairgrid.py`, `test_pairreport.py`, `test_freeroute.py`,
+`test_exposed_pads.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
 
 * **Any copper layer count.** `pcbgen.cu_layer_names(n)` / `copper_layers(board)` give the copper stack top to
   bottom. The Gerbers, the via and debris helpers and the grid router's defaults follow it (on 4+ layers the router
@@ -147,6 +150,31 @@ Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests
 
   Prove a board's rules really bite by tightening a copy and checking that DRC fails. A sheet-local net carries its
   path (`/Sheet/H1_D0_P`), so patterns must match the full name.
+* **Routing pairs among other parts (`pairgrid`).** Route the pair on the inside of a bundle's turn first and the
+  outer pair last (the first pair takes the shortest line and walls in the rest). A pair boxed in between fine-pitch
+  pins can drop to an inner layer at its pins before the others route (the KVM base's `drop_head`). Room for
+  deskew bumps is kept free along a route but not within `bump_margin` of its ends, where no bump goes. When a
+  search fails, `PAIRGRID_DUMP=dir` saves a picture of where the pair could go on each layer.
+* **Pair report.** `pairreport.measure()` / `check()` after routing, written next to the board, and its problems
+  stop the board's build. Give each class its coupled-gap target per layer from the stack's solved geometry.
+* **Planes and exposed pads.** Mark the solid planes (`set_plane_layers`), fan the GND pads out to them
+  (`fanout_vias`, which skips a pad with its own thermal-via holes), then `freeroute.run(drop_nets=("GND",))`.
+  Use KiCad's `_ThermalVias` footprint variants for QFN / PowerPAD parts, and gate the board on
+  `pcbgen.exposed_pad_vias()`: an exposed pad with no via in or beside it has no way to the planes. On JLC 6-layer
+  boards every via in a pad is filled and capped (POFV) at no charge, so thermal vias do not wick the solder.
+* **Net classes reach Freerouting.** A board loaded by `pcbnew.LoadBoard` has the project's class definitions but
+  not its pattern assignments, so KiCad's scripted DSN export puts every net in `kicad_default` (default width, and a
+  `class_layers` rule with nothing to act on). `freeroute.prepare()` reassigns the classes from the `.kicad_pro`
+  patterns, and a `class_layers` class that the DSN lacks is an error.
+* **Split planes (supply islands).** Freerouting reaches a plane through vias only when the plane is on a *signal*
+  layer the net may use: on a `power` layer, or with the layer removed by `use_layer` or a wire keep-out over the
+  plane, the pins stay unrouted (Freerouting 2.1.0). Leave the split layer out of `set_plane_layers` and pass the
+  islands as `freeroute.run(split_planes=...)`: it keeps wires off the rest of the layer (`complement_rects`, wire
+  keep-outs), which is the GND under the pairs. Fill that GND after routing, give `finish_route.finish` the board's
+  own `layers` / `plane_layers` (its 6-layer default treats only In1 as a plane), then check the pairs with
+  `pairreport.reference_gaps()`: no pair may run over a split or void in the plane beside it.
+* **What is still open, and where.** `finish_route.unconnected_by_net(path)` lists KiCad's unconnected items per net
+  with positions, after any routing step.
 * **Assembly variants.** A part whose `Variants` field lists variant names (`fields={"Variants": "2H"}`) is fitted
   only in those. `fab.jlc_bom(net, out, variant=...)` writes that variant's BOM, and `fab.variant_board()` a copy
   of the board with the other parts DNP for the variant's CPL and jlcplace check. The copper is one board.

@@ -793,11 +793,19 @@ def stitch_vias(b, net_name="GND", pitch=3.0, via=0.5, drill=0.25, clearance=0.2
     return added
 
 
+def _has_own_vias(pd):
+    """The pad's footprint has plated holes of the same number inside it (a _ThermalVias exposed pad)."""
+    fp = pd.GetParentFootprint()
+    return fp is not None and any(q.GetNumber() == pd.GetNumber() and q.GetDrillSize().x > 0
+                                  and pd.HitTest(q.GetPosition()) for q in fp.Pads())
+
+
 def fanout_vias(b, net_name="GND", pads=None, via=0.5, drill=0.25, track=0.25, clearance=0.15, max_dist=2.2,
                 lock=True):
     """Give each SMD pad of the net (or just `pads`) a through via with a short track on the pad's layer, so the
     pad reaches the inner plane.  A pad that already has a same-net via within reach of its own edge gets only the
-    track.  Each candidate spot is checked against every other-net pad, track and via on every layer it touches,
+    track; a pad with its own plated holes (a _ThermalVias exposed pad) is skipped.  Each candidate spot is checked
+    against every other-net pad, track and via on every layer it touches,
     the via/track rule areas and hole-to-hole spacing.  Returns (pads done, pads left without a spot)."""
     net = b.GetNetInfo().GetNetItem(net_name)
     if net is None:
@@ -812,7 +820,7 @@ def fanout_vias(b, net_name="GND", pads=None, via=0.5, drill=0.25, track=0.25, c
     rv, hw, clr = MM(via / 2), MM(track / 2), MM(clearance)
     if pads is None:
         pads = [pd for pd in allpads if pd.GetNetCode() == code and pd.GetDrillSize().x == 0
-                and (pd.IsOnLayer(pcbnew.F_Cu) or pd.IsOnLayer(pcbnew.B_Cu))]
+                and (pd.IsOnLayer(pcbnew.F_Cu) or pd.IsOnLayer(pcbnew.B_Cu)) and not _has_own_vias(pd)]
 
     # The gap to another net's copper is the larger of `clearance` and that net's own netclass clearance: a flat
     # 0.15 mm put a GND via 0.18 mm from a track of a 0.2 mm class (DRC clearance error, caliper slider 2026-11-10).
@@ -915,6 +923,51 @@ def fanout_vias(b, net_name="GND", pads=None, via=0.5, drill=0.25, track=0.25, c
         add_track(c0, found, layer)
         done += 1
     return done, left
+
+
+def exposed_pads(fp, min_size=0.8):
+    """A footprint's exposed (thermal) pads: numbered copper SMD pads at least `min_size` mm on both sides with the
+    package's other pads beyond them on all four sides (a QFN / DFN / PowerPAD centre pad, a module's GND pad array;
+    not an end pad of a 0603, nor the paste-only windows a _ThermalVias footprint carries)."""
+    pads = [pd for pd in fp.Pads() if pd.GetNumber() and pd.IsOnCopperLayer()]
+    out = []
+    for pd in pads:
+        if pd.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+            continue
+        bb = pd.GetBoundingBox()
+        if min(bb.GetWidth(), bb.GetHeight()) < MM(min_size):
+            continue
+        others = [q.GetPosition() for q in pads if q.GetNumber() != pd.GetNumber()
+                  and q.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
+        if (any(p.x < bb.GetLeft() for p in others) and any(p.x > bb.GetRight() for p in others)
+                and any(p.y < bb.GetTop() for p in others) and any(p.y > bb.GetBottom() for p in others)):
+            out.append(pd)
+    return out
+
+
+def exposed_pad_vias(b, reach=1.0):
+    """[(reference, pad number, net, vias)], one row per exposed pad number on the board (exposed_pads(); a module's
+    GND pad array or a pad drawn on both sides is one row). `vias` counts the distinct plated holes on its net in or
+    within `reach` mm of its copper: the footprint's own thermal-via pads and board vias (a fan-out via beside the pad
+    counts). 0 means the pad is not tied to the planes: its heat and return current have no way down (TI's PowerPAD
+    parts require the thermal land to be soldered to a stitched ground)."""
+    vias = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    rows = []
+    for fp in b.GetFootprints():
+        by_num = {}
+        for pd in exposed_pads(fp):
+            by_num.setdefault(pd.GetNumber(), []).append(pd)
+        for num, eps in by_num.items():
+            holes = set()
+            for pd in eps:
+                for q in fp.Pads():
+                    if q.GetNumber() == num and q.GetDrillSize().x > 0 and pd.HitTest(q.GetPosition(), MM(reach)):
+                        holes.add((q.GetPosition().x, q.GetPosition().y))
+                for v in vias:
+                    if v.GetNetCode() == pd.GetNetCode() and pd.HitTest(v.GetPosition(), MM(reach)):
+                        holes.add((v.GetPosition().x, v.GetPosition().y))
+            rows.append((fp.GetReference(), num, eps[0].GetNetname(), len(holes)))
+    return rows
 
 
 def dedupe_tracks(b):

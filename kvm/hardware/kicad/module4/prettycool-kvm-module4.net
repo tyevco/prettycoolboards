@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/mnt/c/source/tyevco/prettycoolboards/.claude/worktrees/kvm/kvm/hardware/kicad/module4/prettycool-kvm-module4.kicad_sch")
-		(date "2026-12-02T12:32:07")
+		(date "2026-12-02T18:23:36")
 		(tool "Eeschema 10.0.8-10.0.8~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -6147,7 +6147,7 @@
 		(comp
 			(ref "U101")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -6158,7 +6158,7 @@
 				(field
 					(name "LCSC") "C157482")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -6338,7 +6338,7 @@
 		(comp
 			(ref "U102")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -6349,7 +6349,7 @@
 				(field
 					(name "LCSC") "C157482")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -6529,7 +6529,7 @@
 		(comp
 			(ref "U103")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -6540,7 +6540,7 @@
 				(field
 					(name "LCSC") "C157482")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -6720,7 +6720,7 @@
 		(comp
 			(ref "U104")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -6731,7 +6731,7 @@
 				(field
 					(name "LCSC") "C157482")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -6911,7 +6911,7 @@
 		(comp
 			(ref "U110")
 			(value "TMDS181")
-			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 			(description "HDMI 2.0 6 Gbps TMDS retimer with DDC repeater, I2C or pin-strap control, VQFN-48 (RGZ)")
 			(fields
@@ -6922,7 +6922,7 @@
 				(field
 					(name "LCSC") "C206189")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 				(field
@@ -10252,7 +10252,7 @@
 		(comp
 			(ref "U201")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -10265,7 +10265,7 @@
 				(field
 					(name "Variants") "2H")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -10449,7 +10449,7 @@
 		(comp
 			(ref "U202")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -10462,7 +10462,7 @@
 				(field
 					(name "Variants") "2H")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -10646,7 +10646,7 @@
 		(comp
 			(ref "U203")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -10659,7 +10659,7 @@
 				(field
 					(name "Variants") "2H")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -10843,7 +10843,7 @@
 		(comp
 			(ref "U204")
 			(value "TS3DV642")
-			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+			(footprint "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 			(description "HDMI 2.0 / DP 1.4 2:1 passive switch, 4 differential + DDC/HPD/CEC channels, WQFN-42 (RUA)")
 			(fields
@@ -10856,7 +10856,7 @@
 				(field
 					(name "Variants") "2H")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -11040,7 +11040,7 @@
 		(comp
 			(ref "U210")
 			(value "TMDS181")
-			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+			(footprint "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 			(description "HDMI 2.0 6 Gbps TMDS retimer with DDC repeater, I2C or pin-strap control, VQFN-48 (RGZ)")
 			(fields
@@ -11053,7 +11053,7 @@
 				(field
 					(name "Variants") "2H")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 				(field
@@ -18887,7 +18887,7 @@
 		(comp
 			(ref "U59")
 			(value "TUSB522P")
-			(footprint "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm")
+			(footprint "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias")
 			(datasheet "https://www.ti.com/lit/ds/symlink/tusb522p.pdf")
 			(description "USB 3.1 Gen 1 5 Gbps dual-channel redriver, pin-strap EQ / de-emphasis / swing, VQFN-24 (RGE)")
 			(fields
@@ -18896,7 +18896,7 @@
 				(field
 					(name "Manufacturer") "Texas Instruments")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tusb522p.pdf")
 				(field
@@ -22966,7 +22966,7 @@
 				(field
 					(name "Value") "TMDS181")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGZ0048A_VQFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tmds181.pdf")
 				(field
@@ -23231,7 +23231,7 @@
 				(field
 					(name "Value") "TS3DV642")
 				(field
-					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm")
+					(name "Footprint") "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf")
 				(field
@@ -23536,7 +23536,7 @@
 				(field
 					(name "Value") "TUSB522P")
 				(field
-					(name "Footprint") "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm")
+					(name "Footprint") "Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias")
 				(field
 					(name "Datasheet") "https://www.ti.com/lit/ds/symlink/tusb522p.pdf")
 				(field

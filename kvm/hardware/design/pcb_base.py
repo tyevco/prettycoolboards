@@ -87,7 +87,8 @@ CAPS_WEST = (4,)
 # ports whose USB 2 pair has no way out on F.Cu: on the hub's west side it sits between SuperSpeed pairs leaving side by
 # side, and port 4's is boxed in by its SSRX turning under it. It drops to In3 at its pins (drop_head).
 PORT_ORDER = {4: (1, 0, 2)}         # indices into (TX, SSRX, D): port 4's TX is the outer pair of its bundle's turn
-DROP_D = {2: 1.8, 3: 1.8, 4: 1.1}      # port -> vias this far out of the pins (port 4: inside its bundle's turn, above SSRX)
+# port -> the drop's vias this far out of the pins (port 4's: inside its bundle's turn, above SSRX)
+DROP_D = {2: 1.8, 3: 1.8, 4: 1.1}
 
 
 FIXED = fixed_parts()
@@ -290,12 +291,14 @@ def slot_head(b, fps, side, base, cls):
     # down; P makes up the 2 mm with a hairpin to the west in the channel between the A and B rows (free there: the
     # neighbouring pair's lanes are 2.5 mm away), then runs east to its line beside N
     ya, yb = ys - 0.55, ys - 0.05           # the hairpin's two legs, 0.5 mm apart
-    n_pts = [(xn, yn), (xn, yn + 0.6), (c0 + d, yn + 0.6 + (c0 + d - xn)), (c0 + d, yj0), (c1 + d, yj1),
-             (c1 + d, yh)]
+    # the shared run: the centreline down c0, a 45-degree jog to c1, down c1, offset to both sides
+    cl = [(c0, yb), (c0, yj0), (c1, yj1), (c1, yh)]
+    west, east = sorted((pairroute.offset(cl, d), pairroute.offset(cl, -d)), key=lambda o: o[0][0])
+    n_pts = [(xn, yn), (xn, yn + 0.6), (c0 + d, yn + 0.6 + (c0 + d - xn))] + east[1:]
 
     def p_path(s):
         head = [(xp, yp), (xp, ya), (xp - s, ya), (xp - s, yb)] if s > 0 else [(xp, yp), (xp, yb)]
-        return head + [(c0 - d, yb), (c0 - d, yj0), (c1 - d, yj1), (c1 - d, yh)]
+        return head + west
     s = (pairroute.length(n_pts) - pairroute.length(p_path(0.0))) / 2      # the hairpin adds 2 s
     s = min(max(s, 0.0), 1.3)
     p_pts = p_path(s) if s > 0.15 else p_path(0.0)
@@ -524,10 +527,218 @@ def netclass_spec(b):
         members = [n for n in allnets if L.short(n)[-2:] in ("_P", "_N") and cls_of.get(L.short(n)[:-2]) == cls]
         wo, go = L.PAIR_OUTER[cls]
         spec.append((cls, members, wo, L.CLR, L.VIA, L.DRILL, (wo, go)))
-    power = ("VLINK", "VBUS_PD", "+5V", "+3V3", "+1V2", "+3V3_HUB", "+1V1_HUB")
-    spec.append(("Power", [n for n in allnets if L.short(n) in power], L.POWER_W, 0.2, 0.6, 0.3, None))
+    spec.append(("Power", [n for n in allnets if is_power(L.short(n))], POWER_W, 0.2, 0.6, 0.3, None))
+    spec.append(("Supply", [n for n in allnets if is_supply(L.short(n))], SUPPLY_W, 0.2, 0.6, 0.3, None))
     spec.append(("Ground", [n for n in allnets if L.short(n) == "GND"], 0.3, L.CLR, L.VIA, L.DRILL, None))
     return [s for s in spec if s[1]]
+
+
+# Supplies. Power: the 20 V input and chain feed (VBUS_PD ~2 A, VLINK 1.1 A to the chain), +5V (hub and four
+# 0.5 A ports, ~2.5 A) and the bucks' switch nodes: 1.0 mm, outer layers only (1 oz: ~2.5 A at a 20 C rise, IPC-2152).
+# Supply: the logic rails and the ports' switched VBUS (0.5 A each): 0.4 mm, any routing layer.
+POWER = ("VBUS_PD", "VLINK", "+5V")
+POWER_W, SUPPLY_W = 1.0, 0.4
+SUPPLY = ("+3V3", "+1V2", "+3V3_HUB", "+1V1_HUB", "HUB_VBUS")
+
+
+def is_power(name):
+    return name in POWER or re.fullmatch(r"BUCK\d+_SW", name) is not None
+
+
+def is_supply(name):
+    return name in SUPPLY or re.fullmatch(r"DS\d_VBUS", name) is not None
+
+
+PLANES = ("In1.Cu", "In2.Cu", "In4.Cu")          # solid GND (SPEC §9); In3 and the outer layers are poured GND
+ROUTE_LAYERS = ("F.Cu", "In3.Cu", "B.Cu")
+
+
+# In2 is a split plane: GND under every In3 pair (with In4 the striplines' two references, checked by
+# pairreport.reference_gaps), supply islands where no pair runs on In3 (2026-12-02: with three solid GND planes the
+# supplies had to be tracks, and Freerouting left ~150 supply connections open). Freerouting reaches an island
+# through vias; what lies outside it is routed as tracks. Board-relative mm, polygons.
+SPLIT_LAYER = "In2.Cu"
+SPLIT_CLEARANCE = 0.3
+SUPPLY_ISLANDS = [
+    # the pair-free west (power, controller) and the strip north of the head-1 retimer
+    ("+3V3", [(0, 0), (92, 0), (92, 15), (79, 15), (79, 27), (57, 27), (57, D), (0, D)]),
+    # the retimers' cores (TMDS181 VCC 1.2 V): U210 west of the H2 lanes' In3 band, U110 west of the H1 lanes
+    ("+1V2", [(57, 27), (69.5, 27), (69.5, 47.5), (57, 47.5)]),
+    ("+1V2", [(79, 15), (91.5, 15), (91.5, 31), (79, 31)]),
+    # the hub's four port switches, east of the slot-to-hub lanes
+    ("+5V", [(125.5, 26), (W, 26), (W, 58), (125.5, 58)]),
+]
+
+
+def supply_islands(b):
+    for name, poly in SUPPLY_ISLANDS:
+        net = b.FindNet(name)
+        if net is None:
+            raise SystemExit(f"supply island: no net {name}")
+        L.zone(b, net, SPLIT_LAYER, [P(x, y) for x, y in poly], priority=1, clearance=SPLIT_CLEARANCE)
+
+
+def route_rest(board, out, minutes):
+    """Everything that is not a pre-routed pair: GND pads to the planes first (a locked stub and via each, so the
+    router works around them), Freerouting for the signals and supplies on F.Cu / In3 / B.Cu, the solid GND planes,
+    finish_route for what Freerouting left, then the GND pours on the routing layers and stitching vias."""
+    import finish_route
+    import freeroute
+
+    def log(m):
+        print(f"[{board}] {m}", flush=True)
+    pcbgen.set_plane_layers(out, [x for x in PLANES if x != SPLIT_LAYER])
+    b = pcbnew.LoadBoard(out)
+    supply_islands(b)
+    done, left = pcbgen.fanout_vias(b, "GND", via=L.VIA, drill=L.DRILL, track=0.25, clearance=0.2)
+    if left:
+        more, left = pcbgen.fanout_vias(b, "GND", pads=left, via=0.4, drill=0.2, track=0.2, clearance=0.15,
+                                        max_dist=3.0)
+        done += more
+    pcbnew.SaveBoard(out, b)
+    log(f"GND fan-out: {done} pads given a via to the planes, {len(left)} without room"
+        + (f" ({', '.join(sorted({p.GetParentFootprint().GetReference() for p in left}))})" if left else ""))
+    # every exposed pad reaches the planes through vias in it (its footprint's _ThermalVias or board vias)
+    bare = [f"{ref}.{num} ({net})" for ref, num, net, n in pcbgen.exposed_pad_vias(b) if n == 0]
+    if bare:
+        raise SystemExit(f"[{board}] exposed pads without vias: {', '.join(bare)}")
+    ok = freeroute.run(out, drop_nets=("GND",), minutes=minutes, class_layers={"Power": ["F.Cu", "B.Cu"]},
+                       split_planes={SPLIT_LAYER: [[P(x, y) for x, y in poly] for _n, poly in SUPPLY_ISLANDS]},
+                       log=log)
+    log(f"Freerouting: {'session imported' if ok else 'no session'}")
+    b = pcbnew.LoadBoard(out)
+    gnd = b.FindNet("GND")
+    whole = L.rect(*P(0, 0), *P(W, D))
+    for layer in PLANES:
+        L.zone(b, gnd, layer, whole, priority=0, clearance=SPLIT_CLEARANCE if layer == SPLIT_LAYER else L.CLR)
+    pcbnew.SaveBoard(out, b)
+    pcbgen.refill(out)
+    # the grid router's default on 6 layers keeps only In1 as a plane: give it this stack's routing and plane layers
+    b = pcbnew.LoadBoard(out)
+    kw = {"layers": [b.GetLayerID(x) for x in ROUTE_LAYERS], "plane_layers": tuple(b.GetLayerID(x) for x in PLANES)}
+    left = finish_route.finish(out, log=log, max_rounds=40, router_kw=kw)
+    log(f"finish_route: {left} unconnected")
+    b = pcbnew.LoadBoard(out)
+    gnd = b.FindNet("GND")
+    for layer in ROUTE_LAYERS:
+        L.zone(b, gnd, layer, whole, priority=0)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    n_st = pcbgen.stitch_vias(b, "GND", pitch=2.0, via=L.VIA, drill=L.DRILL, clearance=0.2, spacing=1.0,
+                              max_vias=4000)
+    pcbnew.SaveBoard(out, b)
+    pcbgen.unique_uuids(out)
+    pcbgen.refill(out)
+    log(f"GND pours on {', '.join(ROUTE_LAYERS)}, {n_st} stitching vias")
+
+
+def pair_bases():
+    """(net base, class) of every pair on the base, in chain order (a chain through AC caps has two bases)."""
+    seen = {}
+    for _name, cls, ends in chains():
+        for e in ends:
+            for base in e[2:] if e[0] in ("slot", "ic", "thru", "drop") else e[3:]:
+                if isinstance(base, str):
+                    seen.setdefault(base, cls)
+    return list(seen.items())
+
+
+# uncoupled length per pair (mm, as KiCad's diff_pair_uncoupled and pairreport measure it): fan-outs at pad pitch,
+# flow-through parts, twists, and the deskew bumps. A bump (0.3 mm flat, ~0.29 mm high: under 2 x the gap, TI's
+# limit for a matching bump) is ~1.1 mm of uncoupled copper for 0.12 mm of skew, so the pairs that cross a twist
+# (13 of them: the link's pin order against the parts') carry 10-15 bumps. Measured on the routed board
+# (2026-12-02): HDMI up to 17.3 (H2 lanes), USB 3 up to 10.9 (SS_RX), USB 2 up to 15.4 (DS3_D: the USB-A's D+ / D-
+# pins are 2 mm apart and cross the USBLC6-2 on opposite sides of its body, ~8 mm of it). Each bump is a few ps
+# long, at 5-6 Gb/s (167-200 ps per bit) and 480 Mb/s
+UNCOUPLED_MAX = {"HDMI": 20.0, "USB3": 12.0, "USB2": 16.0}
+# a pair that is one hop of a chain through AC caps (HUB_TX4 -> DS4_SSTX): the chain is matched as a whole (the
+# router deskews each hop as far as it fits and carries the rest), so a hop may hold up to this much skew (mm,
+# ~7 ps at 5 Gb/s: 3 % of a bit), cancelled within the chain a few mm away
+HOP_SKEW_MAX = {"HDMI": 0.05, "USB3": 1.0, "USB2": 1.5}
+
+
+def chain_bases():
+    """{chain name: [net base of each hop, in order]}: a chain through AC caps changes net name at the caps."""
+    out = {}
+    for name, _cls, ends in chains():
+        seq = []
+        for e in ends:
+            for base in (e[2:3] if e[0] in ("slot", "ic", "thru", "drop") else e[3:5] if e[0] == "caps" else
+                         e[3:4]):
+                if isinstance(base, str) and base not in seq:
+                    seq.append(base)
+        out[name] = seq
+    return out
+
+
+def _pairs(b):
+    import pairreport
+    full = {L.short(str(n)): str(n) for n in b.GetNetsByName().keys()}
+    return [pairreport.Pair(base, full[base + "_P"], full[base + "_N"], cls) for base, cls in pair_bases()
+            if base + "_P" in full and base + "_N" in full]
+
+
+def skew_max(cls):
+    return max(SKEW_TOL[cls], 0.05)
+
+
+def write_rules(out):
+    """The base's .kicad_dru (pairreport.dru_rules): per pair its class's gap window, spanning the outer and In3
+    geometry, the uncoupled length allowed (fan-outs, twists, flow-through parts, bumps) and the P / N skew."""
+    import drugen
+    import pairreport
+    window = {cls: (min(L.PAIR_OUTER[cls][1], L.PAIR_IN3[cls][1]) - 0.02, None,
+                    max(L.PAIR_OUTER[cls][1], L.PAIR_IN3[cls][1]) + 0.02) for cls in GEOM}
+    rules = pairreport.dru_rules(_pairs(pcbnew.LoadBoard(out)), window, UNCOUPLED_MAX,
+                                 {cls: skew_max(cls) for cls in GEOM}, chains=chain_bases(),
+                                 hop_skew_max=HOP_SKEW_MAX)
+    drugen.write(out.replace(".kicad_pcb", ".kicad_dru"), rules)
+    return len(rules)
+
+
+def pair_report(board, out, results):
+    """<project>-pairs.md (pairreport): per pair the lengths, skew, and per layer its length and coupled gap, checked
+    against the stack's geometry (L.PAIR_OUTER / PAIR_IN3); per HDMI lane group the length spread. Returns the
+    problems: a coupled gap off target, pair copper on a layer with no coupled run, a skew over the class's limit."""
+    import pairreport
+    b = pcbnew.LoadBoard(out)
+    pairs = _pairs(b)
+    rows = pairreport.measure(b, pairs)
+    gap = {cls: {"F.Cu": L.PAIR_OUTER[cls][1], "B.Cu": L.PAIR_OUTER[cls][1], "In3.Cu": L.PAIR_IN3[cls][1]}
+           for cls in GEOM}
+    problems = pairreport.check(rows, gap=gap, skew_max={cls: skew_max(cls) for cls in GEOM},
+                                uncoupled_max=UNCOUPLED_MAX, chains=chain_bases(), hop_skew_max=HOP_SKEW_MAX)
+    # each pair over solid GND on the planes beside its layer (once the planes exist: after route_rest)
+    if any(z.GetNetname() == "GND" and b.GetLayerName(z.GetLayer()) == "In1.Cu" for z in b.Zones()):
+        for name, lay, rl, mm, at in pairreport.reference_gaps(b, pairs):
+            problems.append(f"{name}: {mm:.1f} mm on {lay} without GND on {rl} (first at "
+                            f"{at[0] - OX:.1f}, {at[1] - OY:.1f})")
+    missing = {base for base, _ in pair_bases()} - {p.name for p in pairs}
+    problems += [f"{m}: nets not on the board" for m in sorted(missing)]
+    groups = {}
+    for p in pairs:
+        m = re.match(r"(H\d|MON\d)_", p.name)
+        if m:
+            groups.setdefault(m.group(1), []).append(p.name)
+    twists = {}
+    for name, _cls, plan in results:
+        twists[name] = twists.get(name, 0) + len(plan["twists"])
+    notes = ["Generated by layout.py from the routed board (tools/pairreport.py). Lengths are pad to pad as KiCad "
+             "measures them (each via adds its run through the stack); skew is P minus N. HDMI and USB 3 pairs are "
+             f"matched to 0.05 mm, USB 2 to {SKEW_TOL['USB2']} mm (~10 ps at 480 Mb/s). Gap: the edge spacing of the "
+             "pair's coupled runs on that layer (targets: outer HDMI "
+             f"{L.PAIR_OUTER['HDMI'][1]}, USB {L.PAIR_OUTER['USB3'][1]}; In3 HDMI {L.PAIR_IN3['HDMI'][1]}, USB "
+             f"{L.PAIR_IN3['USB3'][1]} mm).", "",
+             f"Twists (P and N swap sides at a layer change): {sum(twists.values())}: "
+             + ", ".join(f"{k} {v}" for k, v in sorted(twists.items()) if v) + ".", "",
+             "HDMI's lane-to-lane allowance is a fraction of a character time (tens of mm at 6 Gb/s) and the TMDS181 "
+             "realigns its lanes, so the groups' length spread is reported, not matched.", "",
+             "A USB 3 TX pair changes name at its AC caps (HUB_TXn -> DSn_SSTX): the chain is matched as a whole "
+             f"(chain table below), and each hop may carry up to {HOP_SKEW_MAX['USB3']} mm. Runs farther apart than "
+             "twice the target gap are escapes at pad pitch and count as uncoupled length (allowed per pair: HDMI "
+             f"{UNCOUPLED_MAX['HDMI']}, USB 3 {UNCOUPLED_MAX['USB3']}, USB 2 {UNCOUPLED_MAX['USB2']} mm)."]
+    path = pairreport.write_md(out.replace(".kicad_pcb", "-pairs.md"), f"{L.project_name(board)}: pair report",
+                               rows, notes=notes, groups=groups, chains=chain_bases(), gap=gap)
+    return path, problems
 
 
 def build(board, kicad_dir, route=True):
@@ -541,4 +752,13 @@ def build(board, kicad_dir, route=True):
     bb.save(out, fill=False)
     pcbgen.apply_stackup(out, L.STACKUP)
     print(f"[{board}] placed {len(bb.footprints)} parts -> {out}")
+    if route:
+        route_rest(board, out, int(os.environ.get("KVM_ROUTE_MINUTES", "20")))
+    n_rules = write_rules(out)
+    rep, problems = pair_report(board, out, results)
+    for p_ in problems:
+        print(f"[{board}] PAIR: {p_}")
+    print(f"[{board}] {n_rules} pair rules, report -> {rep}")
+    if failed or problems:
+        raise SystemExit(f"[{board}] {len(failed)} pairs not routed, {len(problems)} pair problems")
     return out

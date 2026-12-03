@@ -4517,7 +4517,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm"
+		(property "Footprint" "Package_SO:SSOP-10-1EP_3.9x4.9mm_P1mm_EP2.1x3.3mm_ThermalVias"
 			(at 116.84 86.36 0)
 			(hide yes)
 			(show_name no)

@@ -55,6 +55,12 @@ then look at the rendered PNGs.
   `render/`, `.kicad_pcb`), `*/hardware/fab/**`, and the firmware's generated pin header. Change the Python
   (sheet modules, `nets.py`, `layout.py`) and rebuild.
 * Commit generated outputs together with the source change that produced them.
+* **Improve the tooling as you go.** Do board work through the shared toolchain in `tools/`, and look for gaps in
+  it: logic a board script had to write for itself, a check that could have caught a problem, a debug aid you
+  wished for. Close the gap in `tools/` (research the right behaviour: datasheets, KiCad / Freerouting docs, fab
+  capabilities), with a test in `tools/tests/`, rather than a one-off workaround in a board's script. Keep other
+  boards' outputs unchanged when a shared tool changes (netlist_diff, regenerate), and say in the commit which
+  tool gap was closed.
 * Work goes straight to **`main`** and is pushed to `origin/main`. There are no feature branches or PRs. Push
   only after the gates pass: the wiring check, ERC (only the listed waivers), netlist parity, pytest, and the
   docs build.

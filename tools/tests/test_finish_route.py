@@ -32,3 +32,35 @@ def test_split_keeps_the_far_half():
     assert spans == [(0.0, 4.0), (4.0, 10.0)]          # was [(0, 4), (4, 4)]: the far 6 mm vanished
     assert all(x.IsLocked() for x in segs)
     assert len(added) == 1 and pcbnew.ToMM(added[0].GetEnd().x) == 4.0
+
+
+def test_unconnected_by_net(tmp_path):
+    """Two resistors' pin 1 on one net, no copper between them: one open item on that net, near a pad; a track
+    closes it."""
+    import pcbgen
+    bb = pcbgen.BoardBuilder(copper_layers=2)
+    bb.polyline(pcbnew.Edge_Cuts, [(0, 0), (30, 0), (30, 20), (0, 20)])
+    b = bb.board
+    net = pcbnew.NETINFO_ITEM(b, "SIG")
+    b.Add(net)
+    for ref, x in (("R1", 5), ("R2", 25)):
+        fp = bb.load_footprint("Resistor_SMD:R_0603_1608Metric")
+        fp.SetReference(ref)
+        fp.SetPosition(pcbnew.VECTOR2I(MM(x), MM(10)))
+        b.Add(fp)
+        next(p for p in fp.Pads() if p.GetNumber() == "1").SetNet(net)
+    path = str(tmp_path / "t.kicad_pcb")
+    pcbnew.SaveBoard(path, b)
+    nets = finish_route.unconnected_by_net(path)
+    assert list(nets) == ["SIG"] and len(nets["SIG"]) == 1
+    x, y = nets["SIG"][0]
+    assert abs(y - 10) < 1.0 and min(abs(x - 4.2), abs(x - 24.2)) < 1.0
+    t = pcbnew.PCB_TRACK(b)
+    t.SetStart(pcbnew.VECTOR2I(MM(4.225), MM(10)))
+    t.SetEnd(pcbnew.VECTOR2I(MM(24.225), MM(10)))
+    t.SetWidth(MM(0.2))
+    t.SetLayer(pcbnew.F_Cu)
+    t.SetNet(net)
+    b.Add(t)
+    pcbnew.SaveBoard(path, b)
+    assert finish_route.unconnected_by_net(path) == {}
