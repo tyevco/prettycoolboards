@@ -1,0 +1,35 @@
+{
+ "args": [
+  "-mt",
+  "1",
+  "--router.job_timeout=00:20:00",
+  "--router.optimizer.max_passes=20",
+  "--gui.enabled=false"
+ ],
+ "board": "prettycool-kvm-bridge",
+ "date": "2026-12-03",
+ "dsn_sha256": "9b0838ce5ae46b7a741c8bb95f095a745574b01328483aa60abd38880b7a347b",
+ "grade": {
+  "added": {
+   "length_mm": 225,
+   "tracks": 139,
+   "vias": 0
+  },
+  "drc": {},
+  "drc_errors": 0,
+  "open": {},
+  "unconnected": 0,
+  "unconnected_signal": 0
+ },
+ "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+ "log_tail": [
+  "  },",
+  "  \"clearance_violations\": {",
+  "    \"total_count\": 0",
+  "  }",
+  "}"
+ ],
+ "router": "freerouting",
+ "seconds": 1222.5,
+ "version": "freerouting.jar"
+}

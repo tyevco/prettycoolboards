@@ -1,0 +1,27 @@
+{
+ "args": [
+  "-mt",
+  "1",
+  "--router.job_timeout=00:01:00",
+  "--router.optimizer.max_passes=20",
+  "--gui.enabled=false"
+ ],
+ "board": "prettycool-caliper-scale",
+ "date": "2026-12-03",
+ "dsn_sha256": "aea9839eafe931ad5e444838baf4c5875bb866b4ed37f2ee4249f2fc7e310256",
+ "error": [
+  "session import: SES import failed"
+ ],
+ "grade": null,
+ "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+ "log_tail": [
+  "  },",
+  "  \"clearance_violations\": {",
+  "    \"total_count\": 0",
+  "  }",
+  "}"
+ ],
+ "router": "freerouting",
+ "seconds": 4.2,
+ "version": "freerouting.jar"
+}

@@ -39,7 +39,7 @@ export default withMermaid(defineConfig({
   // README.md files are the index pages of their folders
   // (at any depth: caliper/hardware/mechanical/README.md is served at /caliper/hardware/mechanical/)
   rewrites: { 'README.md': 'index.md', ':path(.*)/README.md': ':path/index.md' },
-  srcExclude: ['**/hardware/kicad/**', '**/hardware/fab/**', '**/hardware/router/**','**/node_modules/**', '**/managed_components/**',
+  srcExclude: ['**/hardware/kicad/**', '**/hardware/fab/**', '**/hardware/router/**', 'tools/oxide-route-findings.md','**/node_modules/**', '**/managed_components/**',
     '**/firmware/build/**', '**/.pytest_cache/**', '.github/**', 'CLAUDE*.md'],
   markdown: { config: (md) => { md.use(repoLinks) } },
   vite: { build: { chunkSizeWarningLimit: 3000 } },

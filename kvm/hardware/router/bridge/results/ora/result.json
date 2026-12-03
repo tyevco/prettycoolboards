@@ -1,0 +1,35 @@
+{
+ "args": [
+  "--route"
+ ],
+ "board": "prettycool-kvm-bridge",
+ "date": "2026-12-03",
+ "dsn_sha256": "9b0838ce5ae46b7a741c8bb95f095a745574b01328483aa60abd38880b7a347b",
+ "error": null,
+ "exit": 0,
+ "grade": {
+  "added": {
+   "length_mm": 123,
+   "tracks": 74,
+   "vias": 6
+  },
+  "drc": {},
+  "drc_errors": 0,
+  "open": {},
+  "unconnected": 0,
+  "unconnected_signal": 0
+ },
+ "router": "ora",
+ "seconds": 0.1,
+ "summary": {
+  "converged": true,
+  "failed": 0,
+  "failed_list": [],
+  "length_mm": 123.43502884254438,
+  "routed": 26,
+  "stitching_vias": 0,
+  "tracks": 74,
+  "vias": 7
+ },
+ "version": "oxide-route 0.1.0"
+}

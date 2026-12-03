@@ -60,8 +60,11 @@ def _routed_board(path):
         b.Add(fp)
         for pad in fp.Pads():
             pad.SetNet(nets[pins[0] if pad.GetNumber() == "1" else pins[1]])
-    _track(b, nets["D_P"], (5.2, 8), (23.2, 8), locked=True)
-    _track(b, nets["D_N"], (5.2, 12), (23.2, 12), locked=False)
+    # pin 1 to pin 1, around the resistors (a straight run would cross R1's GND pad)
+    for a, c in (((5.2, 8), (5.2, 5)), ((5.2, 5), (23.2, 5)), ((23.2, 5), (23.2, 8))):
+        _track(b, nets["D_P"], a, c, locked=True)
+    for a, c in (((5.2, 12), (5.2, 15)), ((5.2, 15), (23.2, 15)), ((23.2, 15), (23.2, 12))):
+        _track(b, nets["D_N"], a, c, locked=False)
     _zone(b, nets["GND"], pcbnew.In1_Cu, "GND_PLANE")
     _zone(b, nets["GND"], pcbnew.B_Cu, "GND_POUR")
     pcbnew.SaveBoard(path, b)
@@ -71,7 +74,7 @@ def _routed_board(path):
     ns.setdefault("classes", [])
     ns["classes"] = [c for c in ns["classes"] if c.get("name") == "Default"] or [
         {"name": "Default", "track_width": 0.2, "clearance": 0.2, "diff_pair_gap": 0.25}]
-    ns["classes"] += [{"name": "USB", "track_width": 0.16, "clearance": 0.15, "diff_pair_gap": 0.16},
+    ns["classes"] += [{"name": "USB", "track_width": 0.2, "clearance": 0.2, "diff_pair_gap": 0.16},
                       {"name": "Power", "track_width": 0.5, "clearance": 0.2, "diff_pair_gap": 0.25}]
     ns["netclass_patterns"] = [{"netclass": "USB", "pattern": "D_?"}]
     json.dump(d, open(pro, "w"))
@@ -98,7 +101,7 @@ def test_export_preroute_and_sidecar(tmp_path):
     assert "(net D_N)" in open(res["reference"]).read().split("(wiring")[1]
     pre = pcbnew.LoadBoard(os.path.join(out, "t-preroute.kicad_pcb"))
     tracks = list(pre.GetTracks())
-    assert [t.GetNetname() for t in tracks] == ["D_P"] and tracks[0].IsLocked()
+    assert {t.GetNetname() for t in tracks} == {"D_P"} and all(t.IsLocked() for t in tracks)
     assert [z.GetZoneName() for z in pre.Zones()] == ["GND_PLANE"]
     s = open(dsn).read()
     assert "(net GND" in s and "(net D_N)" not in s.split("(wiring")[1]
