@@ -52,41 +52,71 @@ def _blocks(s, head):
     return out
 
 
+def dsn_token(net):
+    """`net` as KiCad's DSN export writes it: bare, or in double quotes when it holds white space, parentheses or
+    quotes (the sheet-path names of a hierarchical design, `CAP_EL_1 (experimental)`, ...)."""
+    return net if re.fullmatch(r'[^\s()"]+', net) else f'"{net}"'
+
+
+def _tokens_until_paren(s, i):
+    """The tokens (bare or quoted) of `s` from `i` up to the first unquoted "(" or ")", and that position."""
+    out = []
+    while True:
+        m = re.compile(r'\s*("[^"]*"|[^\s()"]+)?').match(s, i)
+        i = m.end()
+        if not m.group(1):
+            return out, i
+        out.append(m.group(1))
+
+
 def drop_net(s, net):
-    """The DSN text `s` without net `net`: planes, network entry and class membership removed, its wires and vias
-    turned into keep-outs on their layers."""
-    for i, j in reversed(_blocks(s, f"(plane {net} ") + _blocks(s, f'(plane "{net}" ')):
+    """The DSN text `s` without net `net` (its plain name; quoting is handled): planes, network entry and class
+    membership removed, its wires and vias turned into keep-outs on their layers. Wire and via entries are taken as
+    whole s-expressions, so one that KiCad wraps onto a second line (a long quoted name) goes as a whole."""
+    tok = dsn_token(net)
+    for i, j in reversed(_blocks(s, f"(plane {tok} ")):
         s = s[:i] + s[j:]
-    m = re.search(r"\(net %s\s" % re.escape(net), s)
+    m = re.search(r"\(net %s\s" % re.escape(tok), s)
     if m:
         s = s[:m.start()] + s[_end(s, m.start()):]
     out, pos = [], 0
-    for m in re.finditer(r"\(class (\S+)", s):
+    for m in re.finditer(r"\(class ", s):
         if m.start() < pos:
             continue
         end = _end(s, m.start())
-        block = s[m.start():end]
-        head, rest = block[:block.index("(", 1)], block[block.index("(", 1):]
-        names = re.findall(r'"[^"]*"|[^\s()]+', head)[2:]
-        if net in names:
-            names = [n for n in names if n != net]
-            block = (f"(class {m.group(1)} {' '.join(names)}\n      " + rest) if names else ""
+        names, k = _tokens_until_paren(s, m.end())
+        if tok in names[1:]:
+            names = [names[0]] + [n for n in names[1:] if n != tok]
+            block = (f"(class {' '.join(names)}\n      " + s[k:end].lstrip()) if len(names) > 1 else ""
+        else:
+            block = s[m.start():end]
         out += [s[pos:m.start()], block]
         pos = end
     out.append(s[pos:])
     s = "".join(out)
     layers = re.findall(r"\(layer (\S+)\s*\(type signal", s)
-    keep = []
-    for m in list(re.finditer(r"\(wire\s*\(path (\S+) ([0-9.]+) ([^)]*)\)\s*\(net %s\)[^\n]*" % re.escape(net),
-                              s))[::-1]:
-        keep.append(f'    (keepout "" (path {m.group(1)} {m.group(2)} {m.group(3)}))')
-        s = s[:m.start()] + s[m.end():]
-    for m in list(re.finditer(r'\(via "([^"]+)"\s+([-0-9.]+) ([-0-9.]+)\s*\(net %s\)[^\n]*' % re.escape(net),
-                              s))[::-1]:
-        dia = re.search(r"Via\[[0-9]+-[0-9]+\]_([0-9.]+):", m.group(1))
-        d = float(dia.group(1)) if dia else 500.0
-        keep += [f'    (keepout "" (circle {lay} {d:g} {m.group(2)} {m.group(3)}))' for lay in layers]
-        s = s[:m.start()] + s[m.end():]
+    keep, cut = [], []
+    for kind in ("wire", "via"):
+        for i, j in _blocks(s, f"({kind} "):
+            blk = " ".join(s[i:j].split())
+            if f"(net {tok})" not in blk:
+                continue
+            if kind == "wire":
+                w = re.search(r"\(path (\S+) ([0-9.]+) ([^)]*)\)", blk)
+                keep.append(f'    (keepout "" (path {w.group(1)} {w.group(2)} {w.group(3).strip()}))')
+            else:
+                v = re.match(r'\(via "([^"]+)"\s+([-0-9.]+) ([-0-9.]+)', blk)
+                dia = re.search(r"Via\[[0-9]+-[0-9]+\]_([0-9.]+):", v.group(1))
+                d = float(dia.group(1)) if dia else 500.0
+                keep += [f'    (keepout "" (circle {lay} {d:g} {v.group(2)} {v.group(3)}))' for lay in layers]
+            k = j
+            while k < len(s) and s[k] in " \t":
+                k += 1
+            if s.startswith("\n", k):
+                k += 1
+            cut.append((i, k))
+    for i, k in sorted(cut, reverse=True):
+        s = s[:i] + s[k:]
     return _add_structure(s, keep)
 
 
@@ -166,6 +196,11 @@ def project_netclasses(pro):
     return classes, pats
 
 
+def netclass_of(net, pats):
+    """The class KiCad's patterns give `net` (wildcards * and ? on the full name, first match wins), or None."""
+    return next((k for pat, k in pats if fnmatch.fnmatchcase(net, pat)), None)
+
+
 def _tokens(text):
     return re.findall(r'"[^"]*"|[^\s()]+', text)
 
@@ -196,7 +231,7 @@ def assign_classes(s, pro):
     keep = []
     for tok in toks:
         net = _bare(tok)
-        cls = next((k for pat, k in pats if fnmatch.fnmatchcase(net, pat)), None)
+        cls = netclass_of(net, pats)
         if cls and cls != "Default" and cls in classes:
             by_cls.setdefault(cls, []).append(tok)
         else:

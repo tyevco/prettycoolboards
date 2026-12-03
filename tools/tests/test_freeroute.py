@@ -196,3 +196,47 @@ def test_run_routes_and_keeps_locked_gnd(tmp_path):
     gnd = [t for t in b.GetTracks() if t.GetNetname() == "GND"]
     assert len(gnd) == 2 and all(t.IsLocked() for t in gnd)      # only the fan-out: GND was not routed
     assert all(b.GetLayerName(t.GetLayer()) in ("F.Cu", "B.Cu") for t in sig if t.Type() == pcbnew.PCB_TRACE_T)
+
+
+QUOTED_DSN = """(pcb x
+  (structure
+    (layer F.Cu (type signal))
+    (layer B.Cu (type signal))
+  )
+  (network
+    (net "CAP_EL_1 (experimental)"
+      (pins U1-1 U1-2)
+    )
+    (net SIG
+      (pins R1-1 R2-1)
+    )
+    (class kicad_default "" "CAP_EL_1 (experimental)" SIG "/Sheet A/LONG_NAME"
+      (circuit
+        (use_via Via[0-1]_600:300_um)
+      )
+      (rule (width 200) (clearance 200))
+    )
+  )
+  (wiring
+    (wire (path F.Cu 200  1000 -1000  2000 -1000  3000 -2000)(net "CAP_EL_1 (experimental)")
+      (type fix))
+    (via "Via[0-1]_600:300_um"  3000 -2000 (net "CAP_EL_1 (experimental)")(type fix))
+    (wire (path F.Cu 200  5000 -1000  6000 -1000)(net SIG)(type fix))
+  )
+)
+"""
+
+
+def test_drop_net_quoted_name():
+    """A net whose name needs quoting (spaces, parentheses) is dropped by its plain name: network entry, class
+    member (the class list is read past the "(" inside the name), and its wire even where KiCad wrapped the entry
+    onto a second line (no orphan "(type fix))" left behind). Its copper becomes keep-outs; other nets stay."""
+    s = freeroute.drop_net(QUOTED_DSN, "CAP_EL_1 (experimental)")
+    assert "CAP_EL_1" not in s
+    assert s.count("(") == s.count(")")
+    assert re.search(r'\(class kicad_default "" SIG "/Sheet A/LONG_NAME"\s+\(circuit', s)
+    assert '(keepout "" (path F.Cu 200 1000 -1000 2000 -1000 3000 -2000))' in s
+    assert s.count('(keepout "" (circle') == 2           # the via, on both signal layers
+    assert "(net SIG)(type fix)" in s and "(net SIG\n" in s
+    assert "(type fix))\n    (via" not in s and not re.search(r"^\s*\(type fix\)\)\s*$", s, re.M)
+    assert freeroute.dsn_token("SIG") == "SIG" and freeroute.dsn_token("A B") == '"A B"'

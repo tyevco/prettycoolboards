@@ -20,6 +20,7 @@ hand-edit them: change the Python and rebuild.
 | `pairgrid.py` | Routes differential pairs around what is already on the board: fan-out stubs from a P and an N pad to a pair head (`escape()`), then an A* search on a grid for the pair's centreline (45-degree turns, a minimum straight run, via pairs with GND return vias where a clear disc allows), drawn with `pairroute`. When the two ends disagree on polarity, which no rotation fixes, the path takes one twist: a layer change on which P and N cross |
 | `pairreport.py` | Measures the pairs of a routed board: P / N length and skew, length per layer, the coupled gap per layer (the edge spacing of parallel P / N runs in any direction) and the uncoupled length (sampled along both nets: escapes, flow-through parts, twists, deskew bumps). `check()` flags a gap off its layer's target, uncoupled length over the class budget, a skew over the class limit (summed over a chain through AC caps); `reference_gaps()` finds pair copper with no GND plane beside it; `write_md()` writes `<project>-pairs.md`, `dru_rules()` the per-pair `drugen` rules |
 | `freeroute.py` | Freerouting for boards with solid inner planes: the plane nets leave the DSN (their copper becomes keep-outs, their pads reach the planes through vias placed first), a class can be kept to some layers (`class_layers`), every net goes in its project net class, supply islands on a split plane are reached through vias (`split_planes`), clearances get a margin, extra keep-outs; time budget and kill timeout |
+| `dsn_export.py` | Router hand-off: a board's pre-route state (unlocked copper and post-route pours removed, locked copper, kept zones and rule areas stay) as a Specctra DSN through `freeroute.prepare`, plus an oxide-route `constraints.toml` (stack-up with plane layers, project classes with per-layer widths and gaps, a pair gap only on classes that hold a pair, the pairs found by name). Each project's `hardware/design/export_dsn.py` passes its boards' own router hints |
 | `link_contract.py` | Checks that a connector shared by several boards (a board-to-board link) carries the same net on the same pin in every board's netlist, with renamed slots, allowed no-connects and adjacent `_P`/`_N` pins |
 | `fpgen.py` | Builds footprints for parts missing from the KiCad libraries: SMD/THT pads, exposed pads with paste windows and tented thermal vias, card-edge gold fingers |
 | `jlcplace_gate.py` | The release gate around [jlcplace](https://github.com/tyevco/jlcplace): `jlcplace cpl` writes the JLCPCB CPL, `jlcplace check` simulates JLC's placement of every row with JLC's own EasyEDA footprints over the Gerbers, and the release refuses on any red row. Also turns the yellow rows and the preview checklist into ORDER-NOTES lines. Replaces the former `jlc_cpl.py` (see below) |
@@ -126,7 +127,7 @@ What changed between KiCad 9 and 10 for this toolchain:
 
 Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests/test_stackup.py`,
 `test_drugen.py`, `test_pairroute.py`, `test_pairgrid.py`, `test_pairreport.py`, `test_freeroute.py`,
-`test_exposed_pads.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
+`test_dsn_export.py`, `test_exposed_pads.py`, `test_fpgen.py`, `test_variants.py` and `test_link_contract.py`.
 
 * **Any copper layer count.** `pcbgen.cu_layer_names(n)` / `copper_layers(board)` give the copper stack top to
   bottom. The Gerbers, the via and debris helpers and the grid router's defaults follow it (on 4+ layers the router
@@ -173,6 +174,12 @@ Added for the KVM (HDMI 2.0 and USB 3 on 6-layer boards); tested in `tools/tests
   keep-outs), which is the GND under the pairs. Fill that GND after routing, give `finish_route.finish` the board's
   own `layers` / `plane_layers` (its 6-layer default treats only In1 as a plane), then check the pairs with
   `pairreport.reference_gaps()`: no pair may run over a split or void in the plane beside it.
+* **Dropping a net from a DSN.** `freeroute.drop_net` takes the plain net name: KiCad quotes a name with spaces or
+  parentheses (`"CAP_EL_1 (experimental)"`, the sheet-path names of a hierarchical design), class lists are read past
+  a "(" inside a quoted name, and wire and via entries are cut as whole s-expressions, since KiCad wraps a long one
+  onto a second line.
+* **Removing board items in a script.** Use `BOARD.Delete(item)`, not `Remove`: after `Remove` the next
+  `pcbnew.LoadBoard` in the same process can return a bare `SwigPyObject` (KiCad 10.0.8).
 * **What is still open, and where.** `finish_route.unconnected_by_net(path)` lists KiCad's unconnected items per net
   with positions, after any routing step.
 * **Assembly variants.** A part whose `Variants` field lists variant names (`fields={"Variants": "2H"}`) is fitted

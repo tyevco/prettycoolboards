@@ -578,15 +578,17 @@ def supply_islands(b):
         L.zone(b, net, SPLIT_LAYER, [P(x, y) for x, y in poly], priority=1, clearance=SPLIT_CLEARANCE)
 
 
-def route_rest(board, out, minutes):
-    """Everything that is not a pre-routed pair: GND pads to the planes first (a locked stub and via each, so the
-    router works around them), Freerouting for the signals and supplies on F.Cu / In3 / B.Cu, the solid GND planes,
-    finish_route for what Freerouting left, then the GND pours on the routing layers and stitching vias."""
-    import finish_route
-    import freeroute
+# what the autorouter is told beyond the board itself (Freerouting here; tools/dsn_export.py for other routers)
+CLASS_LAYERS = {"Power": ["F.Cu", "B.Cu"]}
 
-    def log(m):
-        print(f"[{board}] {m}", flush=True)
+
+def split_planes():
+    return {SPLIT_LAYER: [[P(x, y) for x, y in poly] for _n, poly in SUPPLY_ISLANDS]}
+
+
+def pre_route(board, out, log):
+    """The board as the autorouter gets it: plane layers set, the supply islands on the split layer, GND pads to the
+    planes (a locked stub and via each, so the router works around them), and every exposed pad checked for vias."""
     pcbgen.set_plane_layers(out, [x for x in PLANES if x != SPLIT_LAYER])
     b = pcbnew.LoadBoard(out)
     supply_islands(b)
@@ -602,9 +604,20 @@ def route_rest(board, out, minutes):
     bare = [f"{ref}.{num} ({net})" for ref, num, net, n in pcbgen.exposed_pad_vias(b) if n == 0]
     if bare:
         raise SystemExit(f"[{board}] exposed pads without vias: {', '.join(bare)}")
-    ok = freeroute.run(out, drop_nets=("GND",), minutes=minutes, class_layers={"Power": ["F.Cu", "B.Cu"]},
-                       split_planes={SPLIT_LAYER: [[P(x, y) for x, y in poly] for _n, poly in SUPPLY_ISLANDS]},
-                       log=log)
+
+
+def route_rest(board, out, minutes):
+    """Everything that is not a pre-routed pair: pre_route, Freerouting for the signals and supplies on F.Cu / In3 /
+    B.Cu, the solid GND planes, finish_route for what Freerouting left, then the GND pours on the routing layers and
+    stitching vias."""
+    import finish_route
+    import freeroute
+
+    def log(m):
+        print(f"[{board}] {m}", flush=True)
+    pre_route(board, out, log)
+    ok = freeroute.run(out, drop_nets=("GND",), minutes=minutes, class_layers=CLASS_LAYERS,
+                       split_planes=split_planes(), log=log)
     log(f"Freerouting: {'session imported' if ok else 'no session'}")
     b = pcbnew.LoadBoard(out)
     gnd = b.FindNet("GND")
