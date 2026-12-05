@@ -1,0 +1,36 @@
+{
+ "args": [
+  "--route",
+  "--optimize"
+ ],
+ "board": "prettycool-caliper-scale",
+ "date": "2026-12-04",
+ "dsn_sha256": "aea9839eafe931ad5e444838baf4c5875bb866b4ed37f2ee4249f2fc7e310256",
+ "error": null,
+ "exit": 0,
+ "grade": {
+  "added": {
+   "length_mm": 0,
+   "tracks": 0,
+   "vias": 0
+  },
+  "drc": {},
+  "drc_errors": 0,
+  "open": {},
+  "unconnected": 0,
+  "unconnected_signal": 0
+ },
+ "router": "ora-kicad",
+ "seconds": 0.1,
+ "summary": {
+  "converged": true,
+  "failed": 0,
+  "failed_list": [],
+  "length_mm": -0.0,
+  "routed": 0,
+  "stitching_vias": 0,
+  "tracks": 0,
+  "vias": 0
+ },
+ "version": "99b76b2"
+}

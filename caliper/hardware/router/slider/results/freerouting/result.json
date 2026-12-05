@@ -1,0 +1,56 @@
+{
+ "args": [
+  "-mt",
+  "1",
+  "--router.job_timeout=00:20:00",
+  "--router.optimizer.max_passes=20",
+  "--gui.enabled=false"
+ ],
+ "board": "prettycool-caliper-slider",
+ "date": "2026-12-04",
+ "dsn_sha256": "57fdab22200f85014f2c8eb07b497747297feaed59de0d87a9c787afee8ed4a0",
+ "grade": {
+  "added": {
+   "length_mm": 1422,
+   "tracks": 759,
+   "vias": 56
+  },
+  "drc": {},
+  "drc_errors": 0,
+  "open": {
+   "+3V3_SNS": 1,
+   "+3V3_UI": 2,
+   "/Capacitive front-end (experimental)/CAP_AMP_OUT": 1,
+   "/Capacitive front-end (experimental)/CAP_RX_IN": 1,
+   "/Capacitive front-end (experimental)/CAP_VREF": 1,
+   "/ESP32-S3 module/MCU_EN": 1,
+   "/Power: USB-C, charger, 3V3, rails/CHG_TSMR": 1,
+   "BTN_MODE_N": 2,
+   "BTN_ZERO_N": 1,
+   "CAP_TX0": 1,
+   "CAP_TX6": 1,
+   "CAP_TX7": 1,
+   "CHG_INT_N": 1,
+   "FG_ALRT_N": 1,
+   "GND": 4,
+   "I2C_SCL": 3,
+   "IMU_INT1": 1,
+   "LCD_BL": 1,
+   "LCD_SCK": 1,
+   "RGB_DIN": 1
+  },
+  "unconnected": 27,
+  "unconnected_signal": 23
+ },
+ "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+ "log_tail": [
+  "  },",
+  "  \"clearance_violations\": {",
+  "    \"total_count\": 0",
+  "  }",
+  "}"
+ ],
+ "router": "freerouting",
+ "seconds": 1250.5,
+ "version": "freerouting.jar"
+}

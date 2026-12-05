@@ -1,0 +1,40 @@
+{
+ "args": [
+  "--route",
+  "--optimize"
+ ],
+ "board": "prettycool-caliper-slider",
+ "date": "2026-12-04",
+ "dsn_sha256": "57fdab22200f85014f2c8eb07b497747297feaed59de0d87a9c787afee8ed4a0",
+ "error": null,
+ "exit": 0,
+ "grade": {
+  "added": {
+   "length_mm": 1948,
+   "tracks": 2267,
+   "vias": 245
+  },
+  "drc": {},
+  "drc_errors": 0,
+  "open": {
+   "GND": 1
+  },
+  "unconnected": 1,
+  "unconnected_signal": 0
+ },
+ "router": "ora-kicad",
+ "seconds": 11.1,
+ "summary": {
+  "converged": true,
+  "failed": 1,
+  "failed_list": [
+   "GND: no path"
+  ],
+  "length_mm": 1948.9193834489356,
+  "routed": 166,
+  "stitching_vias": 0,
+  "tracks": 2255,
+  "vias": 245
+ },
+ "version": "99b76b2"
+}

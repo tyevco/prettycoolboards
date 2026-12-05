@@ -5,6 +5,27 @@ come from trial runs at commit `3d00a08` (findings 1-8 on the KVM base, 9-15 on 
 board they are in priority order; the highest overall are 1, 9, 11, 12 and 2. Fix them each with a test in the crate it touches,
 and keep `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` clean.
 
+## Status at `99b76b2` (2026-12-04)
+
+Re-run on the committed router test boards with `tools/router_trial.py`. Results are in
+`caliper/hardware/router/RESULTS.md` and `kvm/hardware/router/RESULTS.md`; `ora` reads the DSN, `ora-kicad` reads
+the pre-route `.kicad_pcb` through ora's own KiCad reader, and both use `--optimize`.
+
+* **Through the DSN** nothing changed from `3d00a08`:
+  * the slider still routes nothing (finding 9: keepout windows; "polygons have no holes" is gap 4 in ora's own
+    `docs/architecture.md`);
+  * the KVM base still fails 84 connections, every one reported as "no path".
+* **Through the KiCad reader**:
+  * The slider routes completely: 11 s, 0 KiCad DRC errors, 0 signal connections open (1 GND item). Freerouting,
+    given 20 minutes on the same board, leaves 23 open.
+  * The KVM base has **16 KiCad DRC errors, 12 of them shorts**. They are all at one spot: an RT_OE via 0.2 mm from
+    a +3V3 via at (93.4, 70.4) mm, with RT_OE crossing LOC_SDA on In3 next to it. This looks like finding 12
+    (conflicting routes committed when negotiation does not converge).
+  * The base also has one **hole-clearance** error: VBUS_PD on F.Cu passes too close to J1's NPTH mounting hole at
+    (38.1, 36.3) mm. NPTH holes are not treated as obstacles with clearance.
+  * The base still leaves 84 connections open (+1V2, +3V3, +1V1_HUB, +3V3_HUB, +5V and a few control nets: the
+    split-plane islands, finding 3).
+
 ## The test board
 
 The KVM base from `tyevco/prettycoolboards` (`kvm/hardware/design/pcb_base.py`). It is 140 × 80 mm with 167 parts,

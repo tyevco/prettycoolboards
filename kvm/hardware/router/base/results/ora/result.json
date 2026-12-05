@@ -1,16 +1,17 @@
 {
  "args": [
-  "--route"
+  "--route",
+  "--optimize"
  ],
  "board": "prettycool-kvm-base",
- "date": "2026-12-03",
+ "date": "2026-12-04",
  "dsn_sha256": "65c79b8c155ef7f4df40806d8c287d3c353485e674c91dfe3de92e2ecec65cf5",
  "error": null,
  "exit": 0,
  "grade": {
   "added": {
-   "length_mm": 3366,
-   "tracks": 2976,
+   "length_mm": 3365,
+   "tracks": 2989,
    "vias": 315
   },
   "drc": {},
@@ -40,7 +41,7 @@
   "unconnected_signal": 83
  },
  "router": "ora",
- "seconds": 271.3,
+ "seconds": 368.6,
  "summary": {
   "converged": true,
   "failed": 84,
@@ -136,5 +137,5 @@
   "tracks": 2989,
   "vias": 322
  },
- "version": "oxide-route 0.1.0"
+ "version": "99b76b2"
 }

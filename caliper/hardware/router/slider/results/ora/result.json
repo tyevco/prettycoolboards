@@ -1,9 +1,10 @@
 {
  "args": [
-  "--route"
+  "--route",
+  "--optimize"
  ],
  "board": "prettycool-caliper-slider",
- "date": "2026-12-03",
+ "date": "2026-12-04",
  "dsn_sha256": "57fdab22200f85014f2c8eb07b497747297feaed59de0d87a9c787afee8ed4a0",
  "error": null,
  "exit": 0,
@@ -78,13 +79,24 @@
   "unconnected_signal": 156
  },
  "router": "ora",
- "seconds": 0.2,
+ "seconds": 1.8,
  "summary": {
   "converged": true,
-  "failed": 158,
+  "failed": 169,
   "failed_list": [
-   "USB_DP: P leg unroutable",
-   "USB_DM: P leg unroutable",
+   "USB_DP: P or N leg unroutable",
+   "USB_DM: P or N leg unroutable",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
+   "GND: no path",
    "+3V3: no path",
    "VBAT: no path",
    "MAG_INC_N: no path",
@@ -248,5 +260,5 @@
   "tracks": 0,
   "vias": 0
  },
- "version": "oxide-route 0.1.0"
+ "version": "99b76b2"
 }

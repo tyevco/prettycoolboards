@@ -7,7 +7,9 @@ result with KiCad, and keep the session and figures as results/<router>/ next to
     $PY tools/router_trial.py kvm/hardware/router --table          # RESULTS.md only
 
 Per board and router, results/<router>/ holds:
-* <board>.ses: the router's session (import it into <board>-preroute.kicad_pcb with pcbgen.import_ses);
+* <board>.ses: the router's session (import it into <board>-preroute.kicad_pcb with pcbgen.import_ses); for
+  `ora-kicad` (oxide-route's own KiCad reader on <board>-preroute.kicad_pcb, no DSN) the routed board instead,
+  <board>-routed.kicad_pcb (open it in KiCad and refill the zones);
 * result.json: router and version, arguments, wall time, the router's own summary where it has one, and the KiCad
   grading: DRC errors by type and unconnected items (all, and per net), plus the copper the router added. Also the
   DSN's sha256, so a result made from an older export shows up as stale in RESULTS.md.
@@ -73,12 +75,14 @@ def run_freerouting(dsn, ses, minutes, jar=JAR, threads=1, optimizer_passes=20):
             "log_tail": tail}, time.time() - t
 
 
-def run_ora(dsn, sidecar, ses, ora, extra=()):
-    """oxide-route on `dsn` (+ sidecar) -> `ses`. Returns (info dict with ora's own route summary, seconds)."""
+def run_ora(dsn, sidecar, ses, ora, extra=(), kicad_out=None):
+    """oxide-route on `dsn` (+ sidecar) -> `ses`; or, with `kicad_out`, `dsn` is a .kicad_pcb read by ora's own
+    KiCad reader and the routed board is written there. Returns (info dict with ora's own route summary, seconds)."""
     v = subprocess.run([ora, "--version"], capture_output=True, text=True).stdout.strip()
     args = ["--route"] + list(extra)
     with tempfile.TemporaryDirectory() as d:
-        cmd = [ora, "--json", "load", dsn, "--out-dir", d, "--ses", ses, "--log-format", "json"] + args
+        out = ["--kicad-out", kicad_out] if kicad_out else ["--ses", ses]
+        cmd = [ora, "--json", "load", dsn, "--out-dir", d, "--log-format", "json"] + out + args
         if os.path.exists(sidecar):
             cmd[4:4] = ["--constraints", sidecar]
         t = time.time()
@@ -98,16 +102,21 @@ def run_ora(dsn, sidecar, ses, ora, extra=()):
             "error": summ.get("error")}, secs
 
 
-def grade(preroute, ses, plane_nets=PLANE_NETS):
-    """Import `ses` into a copy of `preroute` and grade it with KiCad: {"drc": {type: n}, "drc_errors",
-    "unconnected", "unconnected_signal" (without plane nets), "open": {net: n}, "added": copper the session added}."""
+def grade(preroute, ses=None, plane_nets=PLANE_NETS, routed=None):
+    """Import `ses` into a copy of `preroute` (or take the `routed` board a router wrote, zones refilled) and grade
+    it with KiCad: {"drc": {type: n}, "drc_errors", "unconnected", "unconnected_signal" (without plane nets),
+    "open": {net: n}, "added": copper the router added}."""
     with tempfile.TemporaryDirectory() as d:
         pcb = os.path.join(d, "graded.kicad_pcb")
         shutil.copy(os.path.splitext(preroute)[0] + ".kicad_pro", os.path.join(d, "graded.kicad_pro"))
         b0 = pcbnew.LoadBoard(preroute)
         n0 = collections.Counter(t.Type() for t in b0.GetTracks())
         l0 = sum(t.GetLength() for t in b0.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T)
-        pcbgen.import_ses(preroute, ses, pcb)
+        if routed:
+            shutil.copy(routed, pcb)
+            pcbgen.refill(pcb)
+        else:
+            pcbgen.import_ses(preroute, ses, pcb)
         b = pcbnew.LoadBoard(pcb)
         n1 = collections.Counter(t.Type() for t in b.GetTracks())
         l1 = sum(t.GetLength() for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T)
@@ -130,24 +139,34 @@ def grade(preroute, ses, plane_nets=PLANE_NETS):
                       "length_mm": round((l1 - l0) / 1e6)}}
 
 
-def trial(board_dir, router, minutes=20, ora=None, ora_args=(), log=print):
+def trial(board_dir, router, minutes=20, ora=None, ora_args=(), version=None, log=print):
     """Run `router` on one board folder and write results/<router>/ (see the module docstring)."""
     name, dsn, sidecar, preroute = board_files(board_dir)
     out = os.path.join(board_dir, "results", router)
     os.makedirs(out, exist_ok=True)
     ses = os.path.join(out, name + ".ses")
-    if os.path.exists(ses):
-        os.remove(ses)
+    routed = os.path.join(out, name + "-routed.kicad_pcb") if router == "ora-kicad" else None
+    for f in (ses, routed):
+        if f and os.path.exists(f):
+            os.remove(f)
     if router == "freerouting":
         info, secs = run_freerouting(dsn, ses, minutes)
     elif router == "ora":
         info, secs = run_ora(dsn, sidecar, ses, ora, ora_args)
+    elif router == "ora-kicad":
+        info, secs = run_ora(preroute, sidecar, None, ora, ora_args, kicad_out=routed)
+        info["router"] = "ora-kicad"
     else:
         raise SystemExit(f"unknown router {router}")
+    if version:                        # e.g. the commit, when the binary reports only its crate version
+        info["version"] = version
     info.update(board=name, seconds=round(secs, 1), dsn_sha256=_sha(dsn),
                 date=time.strftime("%Y-%m-%d"))
     try:
-        info["grade"] = grade(preroute, ses) if os.path.exists(ses) else None
+        if routed:
+            info["grade"] = grade(preroute, routed=routed) if os.path.exists(routed) else None
+        else:
+            info["grade"] = grade(preroute, ses) if os.path.exists(ses) else None
     except RuntimeError as e:          # KiCad refuses the session (seen: an empty one on a board without nets)
         info["grade"], info["error"] = None, [f"session import: {e}"]
     if info["grade"]:
@@ -207,11 +226,12 @@ def write_table(router_dir):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("router_dir", help="a project's hardware/router folder")
-    ap.add_argument("--router", choices=("freerouting", "ora"))
+    ap.add_argument("--router", choices=("freerouting", "ora", "ora-kicad"))
     ap.add_argument("--board", action="append", help="board folder name (repeat; default all)")
     ap.add_argument("--minutes", type=int, default=20, help="Freerouting budget")
     ap.add_argument("--ora", default=os.path.expanduser("~/oxr/bin/oxide-route"), help="oxide-route binary")
     ap.add_argument("--ora-arg", action="append", default=[], help="extra oxide-route argument (repeat)")
+    ap.add_argument("--version-label", help="router version to record (e.g. a commit), instead of --version")
     ap.add_argument("--table", action="store_true", help="only rewrite RESULTS.md")
     a = ap.parse_args(argv)
     if not a.table:
@@ -220,7 +240,7 @@ def main(argv=None):
         boards = a.board or sorted(os.path.basename(d) for d in glob.glob(os.path.join(a.router_dir, "*"))
                                    if os.path.isdir(d) and glob.glob(os.path.join(d, "*.dsn")))
         for board in boards:
-            trial(os.path.join(a.router_dir, board), a.router, a.minutes, a.ora, a.ora_arg)
+            trial(os.path.join(a.router_dir, board), a.router, a.minutes, a.ora, a.ora_arg, a.version_label)
     write_table(a.router_dir)
 
 
